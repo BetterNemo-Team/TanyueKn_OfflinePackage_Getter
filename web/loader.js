@@ -1,4 +1,24 @@
-const verData = { "1.8.53": { jsMain: "6bfdfdcb", jsVendors: "c5476236", jsBase: "f5b59070", jsCrcLibs: "02658503", cssMain: "3e7baefc", cssBase: "8046c7d3" }, "1.8.52": { jsMain: "bfc86683", jsVendors: "6054cd72", jsBase: "7fcb1304", jsCrcLibs: "a21338b6", cssMain: "8c58ce1c", cssBase: "f5fb35b8" }, "1.8.51": { jsMain: "8ccf2442", jsVendors: "07f7dd7e", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" }, "1.8.50": { jsMain: "41dd84d5", jsVendors: "7e269506", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" }, "1.8.49": { jsMain: "14802dc2", jsVendors: "9b801394", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" }, "1.8.48": { jsMain: "32625412", jsVendors: "2b386392", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" }, "1.8.47": { jsMain: "4423e964", jsVendors: "56ff14ba", jsBase: "dd4a65ad", jsCrcLibs: "cce421af", cssMain: "a641ecdf", cssBase: "e8d07c1a" }, "1.8.46": { jsMain: "8e01572c", jsVendors: "b282e4da", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" }, "1.8.45": { jsMain: "22a7ea13", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" }, "1.8.44": { jsMain: "b2cb0b91", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "eee5ee97", cssBase: "f1aba849" }, "1.8.43": { jsMain: "78b76173", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "eee5ee97", cssBase: "f1aba849" }, "1.8.42": { jsMain: "61994d9c", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "732136cb", cssBase: "f1aba849" }, "1.8.41": { jsMain: "741f2ec7", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "732136cb", cssBase: "f1aba849" }, "1.8.40": { jsMain: "8dd99294", jsVendors: "7ca84589", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "76c74976", cssBase: "f1aba849" }, "1.8.39": { jsMain: "c28ecd8a", jsVendors: "0fbeb19b", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "76c74976", cssBase: "f1aba849" }, "1.8.37": { jsMain: "71881ad8", jsVendors: "836e5199", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "2b4792eb", cssBase: "f1aba849" }, "1.8.35": { jsMain: "4a9f4303", jsVendors: "7c23647f", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "7f802898", cssBase: "f1aba849" }, "1.8.31": { jsMain: "621d3ec4", jsVendors: "8fa9ba6a", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "7f802898", cssBase: "f1aba849" }, latest: { jsMain: "8ccf2442", jsVendors: "07f7dd7e", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" } };
+const verData = {
+    "1.8.53": { jsMain: "6bfdfdcb", jsVendors: "c5476236", jsBase: "f5b59070", jsCrcLibs: "02658503", cssMain: "3e7baefc", cssBase: "8046c7d3" },
+    "1.8.52": { jsMain: "bfc86683", jsVendors: "6054cd72", jsBase: "7fcb1304", jsCrcLibs: "a21338b6", cssMain: "8c58ce1c", cssBase: "f5fb35b8" },
+    "1.8.51": { jsMain: "8ccf2442", jsVendors: "07f7dd7e", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
+    "1.8.50": { jsMain: "41dd84d5", jsVendors: "7e269506", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
+    "1.8.49": { jsMain: "14802dc2", jsVendors: "9b801394", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
+    "1.8.48": { jsMain: "32625412", jsVendors: "2b386392", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
+    "1.8.47": { jsMain: "4423e964", jsVendors: "56ff14ba", jsBase: "dd4a65ad", jsCrcLibs: "cce421af", cssMain: "a641ecdf", cssBase: "e8d07c1a" },
+    "1.8.46": { jsMain: "8e01572c", jsVendors: "b282e4da", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
+    "1.8.45": { jsMain: "22a7ea13", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
+    "1.8.44": { jsMain: "b2cb0b91", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "eee5ee97", cssBase: "f1aba849" },
+    "1.8.43": { jsMain: "78b76173", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "eee5ee97", cssBase: "f1aba849" },
+    "1.8.42": { jsMain: "61994d9c", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "732136cb", cssBase: "f1aba849" },
+    "1.8.41": { jsMain: "741f2ec7", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "732136cb", cssBase: "f1aba849" },
+    "1.8.40": { jsMain: "8dd99294", jsVendors: "7ca84589", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "76c74976", cssBase: "f1aba849" },
+    "1.8.39": { jsMain: "c28ecd8a", jsVendors: "0fbeb19b", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "76c74976", cssBase: "f1aba849" },
+    "1.8.37": { jsMain: "71881ad8", jsVendors: "836e5199", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "2b4792eb", cssBase: "f1aba849" },
+    "1.8.35": { jsMain: "4a9f4303", jsVendors: "7c23647f", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "7f802898", cssBase: "f1aba849" },
+    "1.8.31": { jsMain: "621d3ec4", jsVendors: "8fa9ba6a", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "7f802898", cssBase: "f1aba849" },
+    latest: { jsMain: "8ccf2442", jsVendors: "07f7dd7e", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
+};
 window.verData = verData;
 let ver = new URLSearchParams(window.location.search).get("ver");
 const env = new URLSearchParams(window.location.search).get("env");
@@ -11,7 +31,7 @@ for (const v of Object.keys(verData).reverse().slice(1))
             verData[v][key] = verData[Object.keys(verData)[Object.keys(verData).findIndex(v) + 1]][key];
         }
     }
-const { jsMain, jsVendors, jsBase, cssMain, cssBase } = verData[ver];
+const { jsMain, jsVendors, jsBase, cssMain, cssBase, jsCrcLibs } = verData[ver];
 const publicPath = "https://creation.bcmcdn.com/neko/web/release";
 document.write(`
 <!doctype html>
@@ -163,7 +183,7 @@ document.write(`
         </style>\`
         );</script>
     <script defer="defer" src="${publicPath}/static/js/base.${jsBase}.js"></script>
-    <script defer="defer" src="${publicPath}/static/js/crc_libs.8196dbd1.js"></script>
+    <script defer="defer" src="${publicPath}/static/js/crc_libs.${jsCrcLibs}.js"></script>
     <script defer="defer" src="${publicPath}/static/js/main-vendors.${jsVendors}.js"></script>
     <script defer="defer" src="${publicPath}/static/js/main.${jsMain}.js"></script>
 </head>
