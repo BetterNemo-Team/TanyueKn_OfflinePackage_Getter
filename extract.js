@@ -142,17 +142,28 @@ function compareVersionsDesc(a, b) {
 /* ---------------------------- 输出渲染 ---------------------------- */
 
 function render(verData) {
-    const lines = ['window.verData = {'];
+    const lines = ['const verData = {'];
     for (const ver of Object.keys(verData)) {
-        lines.push(`    '${ver}': {`);
+        lines.push(`'${ver}':{`);
         for (const key of HASH_KEYS) {
             const val = verData[ver][key];
-            if (val) lines.push(`        ${key}: '${val}',`);
+            if (val) lines.push(`${key}:'${val}',`);
         }
-        lines.push('    },');
+        lines.push('},');
     }
     lines.push('};');
-    return lines.join('\n') + '\n';
+    return lines.join('') + '\n';
+    // const lines = ['const verData = {'];
+    // for (const ver of Object.keys(verData)) {
+    //     lines.push(`    '${ver}': {`);
+    //     for (const key of HASH_KEYS) {
+    //         const val = verData[ver][key];
+    //         if (val) lines.push(`        ${key}: '${val}',`);
+    //     }
+    //     lines.push('    },');
+    // }
+    // lines.push('};');
+    // return lines.join('\n') + '\n';
 }
 
 /**
@@ -173,7 +184,7 @@ function buildReport(sorted) {
         }
         const changed = HASH_KEYS.filter((k) => sorted[cur][k] !== sorted[prev][k]).map(k => KEY_TO_FILE[k]);
         const label = changed.length ? changed.join(', ') : '(无变动)';
-        lines.push(`更新：${label}`);
+        lines.push(`${cur} 更新文件：${label}`);
     }
     return lines.join('\n') + '\n';
 }
