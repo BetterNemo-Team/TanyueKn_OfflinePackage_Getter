@@ -1,46 +1,118 @@
-const verData = {
-    "1.8.53": { jsMain: "6bfdfdcb", jsVendors: "c5476236", jsBase: "f5b59070", jsCrcLibs: "02658503", cssMain: "3e7baefc", cssBase: "8046c7d3" },
-    "1.8.52": { jsMain: "bfc86683", jsVendors: "6054cd72", jsBase: "7fcb1304", jsCrcLibs: "a21338b6", cssMain: "8c58ce1c", cssBase: "f5fb35b8" },
-    "1.8.51": { jsMain: "8ccf2442", jsVendors: "07f7dd7e", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
-    "1.8.50": { jsMain: "41dd84d5", jsVendors: "7e269506", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
-    "1.8.49": { jsMain: "14802dc2", jsVendors: "9b801394", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
-    "1.8.48": { jsMain: "32625412", jsVendors: "2b386392", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
-    "1.8.47": { jsMain: "4423e964", jsVendors: "56ff14ba", jsBase: "dd4a65ad", jsCrcLibs: "cce421af", cssMain: "a641ecdf", cssBase: "e8d07c1a" },
-    "1.8.46": { jsMain: "8e01572c", jsVendors: "b282e4da", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
-    "1.8.45": { jsMain: "22a7ea13", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
-    "1.8.44": { jsMain: "b2cb0b91", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "eee5ee97", cssBase: "f1aba849" },
-    "1.8.43": { jsMain: "78b76173", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "eee5ee97", cssBase: "f1aba849" },
-    "1.8.42": { jsMain: "61994d9c", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "732136cb", cssBase: "f1aba849" },
-    "1.8.41": { jsMain: "741f2ec7", jsVendors: "3c44d641", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "732136cb", cssBase: "f1aba849" },
-    "1.8.40": { jsMain: "8dd99294", jsVendors: "7ca84589", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "76c74976", cssBase: "f1aba849" },
-    "1.8.39": { jsMain: "c28ecd8a", jsVendors: "0fbeb19b", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "76c74976", cssBase: "f1aba849" },
-    "1.8.37": { jsMain: "71881ad8", jsVendors: "836e5199", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "2b4792eb", cssBase: "f1aba849" },
-    "1.8.35": { jsMain: "4a9f4303", jsVendors: "7c23647f", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "7f802898", cssBase: "f1aba849" },
-    "1.8.31": { jsMain: "621d3ec4", jsVendors: "8fa9ba6a", jsBase: "ff3612da", jsCrcLibs: "8196dbd1", cssMain: "7f802898", cssBase: "f1aba849" },
-    latest: { jsMain: "8ccf2442", jsVendors: "07f7dd7e", jsBase: "f158ddbf", jsCrcLibs: "8196dbd1", cssMain: "99913118", cssBase: "753994c7" },
-};
-window.verData = verData;
-let ver = new URLSearchParams(window.location.search).get("ver");
-const env = new URLSearchParams(window.location.search).get("env");
-if (!verData[ver] || !ver) document.write("<h1>未收录的版本：" + ver);
-console.log(ver);
-const keys = ["jsMain", "jsVendors", "jsBase", "cssMain", "cssBase"];
-for (const v of Object.keys(verData).reverse().slice(1))
-    for (const key of keys) {
-        if (!verData[v][key]) {
-            verData[v][key] = verData[Object.keys(verData)[Object.keys(verData).findIndex(v) + 1]][key];
-        }
+/**
+ * KittenN 离线包启动器（版本穿越）
+ *
+ * 版本哈希数据不再内置在本文件里，统一从 web/verdata.js 读取（window.verData）。
+ * 因此 editor.html 必须先加载 verdata.js，再加载 loader.js。
+ *
+ * URL 参数：
+ *   ver  必填，版本号，必须是版本数据文件中存在的键
+ *   env  可选，production（默认）/ development
+ *
+ * 其余参数（如启动器拼上的 blockJsonMatchDebug、kn-sdk-debug）本文件不解析，
+ * 原样保留在地址栏里交给离线包自身处理。
+ */
+(function () {
+    "use strict";
+
+    /** CDN 资源根地址 */
+    const PUBLIC_PATH = "https://creation.bcmcdn.com/neko/web/release";
+    /** 默认环境 */
+    const DEFAULT_ENV = "production";
+    /** 拼接地址所需的内容哈希字段 */
+    const HASH_KEYS = ["jsMain", "jsVendors", "jsBase", "jsCrcLibs", "cssMain", "cssBase"];
+
+    const params = new URLSearchParams(window.location.search);
+    const ver = params.get("ver");
+    const env = params.get("env") || DEFAULT_ENV;
+
+    /** 缺数据/版本不存在时的兜底页面 */
+    function renderError(title, detail) {
+        document.write(`<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${title}</title>
+<style>
+    html, body { height: 100%; margin: 0; }
+    body {
+        display: flex; align-items: center; justify-content: center;
+        background: #e1e9fc; color: #3c4a6b; padding: 24px;
+        font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     }
-const { jsMain, jsVendors, jsBase, cssMain, cssBase, jsCrcLibs } = verData[ver];
-const publicPath = "https://creation.bcmcdn.com/neko/web/release";
-document.write(`
+    .box { max-width: 520px; width: 100%; }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    p { font-size: 14px; line-height: 1.7; margin: 0 0 16px; color: #51628c; }
+    code { background: rgba(0, 0, 0, .06); padding: 1px 6px; border-radius: 4px; }
+    a {
+        display: inline-block; padding: 10px 20px; border-radius: 100px;
+        background: #6536e8; color: #fff; text-decoration: none; font-size: 14px;
+    }
+</style>
+</head>
+<body>
+<div class="box">
+    <h1>${title}</h1>
+    <p>${detail}</p>
+    <a href="./">返回启动器</a>
+</div>
+</body>
+</html>`);
+    }
+
+    const verData = window.verData;
+    if (!verData || typeof verData !== "object") {
+        renderError("缺少版本数据", '没有找到 <code>window.verData</code>，请确认 <code>verdata.js</code> 已在 <code>loader.js</code> 之前加载。');
+        return;
+    }
+
+    if (!ver || !verData[ver]) {
+        renderError(
+            "未收录的版本：" + (ver || "(未指定)"),
+            '请在地址栏带上 <code>?ver=版本号</code>，例如 <code>?ver=1.8.54</code>。可用版本见启动器首页。',
+        );
+        return;
+    }
+
+    /**
+     * 补齐缺失的哈希：优先向更新版本回溯，其次向更旧版本回溯，最后用 latest 兜底。
+     * 未改动的构建产物在相邻版本间哈希一致，所以这样补齐是安全的。
+     */
+    function resolveHashes(version) {
+        const keys = Object.keys(verData);
+        const index = keys.indexOf(version);
+        const own = Object.assign({}, verData[version]);
+        for (const key of HASH_KEYS) {
+            if (own[key]) continue;
+            for (let i = index - 1; i >= 0 && !own[key]; i--) {
+                if (verData[keys[i]][key]) own[key] = verData[keys[i]][key];
+            }
+            for (let i = index + 1; i < keys.length && !own[key]; i++) {
+                if (verData[keys[i]][key]) own[key] = verData[keys[i]][key];
+            }
+            if (!own[key] && verData.latest && verData.latest[key]) {
+                own[key] = verData.latest[key];
+            }
+        }
+        return own;
+    }
+
+    const { jsMain, jsVendors, jsBase, cssMain, cssBase, jsCrcLibs } = resolveHashes(ver);
+    if (!jsMain) {
+        renderError("版本数据不完整", `版本 <code>${ver}</code> 缺少 <code>main.js</code> 的哈希，无法启动。`);
+        return;
+    }
+
+    console.log(ver);
+
+    document.write(`
 <!doctype html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-    <meta name="environment" content="${env || "production"}" />
+    <meta name="environment" content="${env}" />
     <link rel="shortcut icon" href="/icon.ico" />
     <link rel="manifest" href="/manifest.json" />
     <title>KN ${ver}</title>
@@ -72,7 +144,7 @@ document.write(`
             height: 100%;
         }
     </style>
-    <script>!function () { "use strict"; "undefined" !== typeof window && function () { var e = 3, t = 500, r = {}; function a(a) { var n = ""; if ("SCRIPT" === a.tagName ? n = a.src : "LINK" === a.tagName && (n = a.href), n) { var o = new URL(n, window.location.href), c = o.origin + o.pathname, i = (r[c] || 0) + 1; if (r[c] = i, i > e) console.error("\u8d44\u6e90\u52a0\u8f7d\u5931\u8d25\uff0c\u5df2\u8fbe\u5230\u6700\u5927\u91cd\u8bd5\u6b21\u6570(".concat(e, "): ").concat(n)); else { var s = Math.min(i * t, 3e3); console.warn("\u8d44\u6e90\u52a0\u8f7d\u5931\u8d25\uff0c".concat(s, "ms\u540e\u8fdb\u884c\u7b2c").concat(i, "\u6b21\u91cd\u8bd5: ").concat(n)), setTimeout((function () { var e = a.parentNode; if (e) { var t = function (e, t) { try { var r = new URL(e, window.location.href); return r.searchParams.set("_retry", t.toString()), r.toString(); } catch (a) { return e + (e.includes("?") ? "&" : "?") + "_retry=" + t; } }(n, i), r = null; if ("SCRIPT" === a.tagName) { var o = document.createElement("script"); o.src = t, Array.from(a.attributes).forEach((function (e) { "src" !== e.name.toLowerCase() && o.setAttribute(e.name, e.value); })), a.hasAttribute("defer") && (o.defer = !0), a.hasAttribute("async") && (o.async = !0), r = o; } else if ("LINK" === a.tagName && "stylesheet" === a.rel) { var c = document.createElement("link"); c.rel = "stylesheet", c.href = t, Array.from(a.attributes).forEach((function (e) { "href" !== e.name.toLowerCase() && "rel" !== e.name.toLowerCase() && c.setAttribute(e.name, e.value); })), r = c; } r && e.replaceChild(r, a); } else console.error("\u65e0\u6cd5\u91cd\u8bd5\uff0c\u5143\u7d20\u5df2\u4eceDOM\u79fb\u9664: ".concat(n)); }), s); } } } window.addEventListener("error", (function (e) { var t = e.target; t && ("SCRIPT" === t.tagName || "LINK" === t.tagName && "stylesheet" === t.rel) && (e.preventDefault(), e.stopPropagation(), a(t)); }), !0); }(); }();
+    <script>!function () { "use strict"; "undefined" !== typeof window && function () { var e = 3, t = 500, r = {}; function a(a) { var n = ""; if ("SCRIPT" === a.tagName ? n = a.src : "LINK" === a.tagName && (n = a.href), n) { var o = new URL(n, window.location.href), c = o.origin + o.pathname, i = (r[c] || 0) + 1; if (r[c] = i, i > e) console.error("\u8d44\u6e90\u52a0\u8f7d\u5931\u8d25\uff0c\u5df2\u8fbe\u5230\u6700\u5927\u91cd\u8bd5\u6b21\u6570(".concat(e, "): ").concat(n)); else { var s = Math.min(i * t, 3e3); console.warn("\u8d44\u6e90\u52a0\u8f7d\u5931\u8d25\uff0c".concat(s, "ms\u540e\u8fdb\u884c\u7b2c").concat(i, "\u6b21\u91cd\u8bd5: ").concat(n)), setTimeout((function () { var e = a.parentNode; if (e) { var t = function (e, t) { try { var r = new URL(e, window.location.href); return r.searchParams.set("_retry", t.toString()), r.toString(); } catch (a) { return e + (e.includes("?") ? "&" : "?") + "_retry=" + t; } }(n, i), r = null; if ("SCRIPT" === a.tagName) { var o = document.createElement("script"); o.src = t, Array.from(a.attributes).forEach((function (e) { "src" !== e.name.toLowerCase() && o.setAttribute(e.name, e.value); })), a.hasAttribute("defer") && (o.defer = !0), a.hasAttribute("async") && (o.async = !0), r = o; } else if ("LINK" === a.tagName && "stylesheet" === a.rel) { var c = document.createElement("link"); c.rel = "stylesheet"; c.href = t, Array.from(a.attributes).forEach((function (e) { "href" !== e.name.toLowerCase() && "rel" !== e.name.toLowerCase() && c.setAttribute(e.name, e.value); })), r = c; } r && e.replaceChild(r, a); } else console.error("\u65e0\u6cd5\u91cd\u8bd5\uff0c\u5143\u7d20\u5df2\u4eceDOM\u79fb\u9664: ".concat(n)); }), s); } } } window.addEventListener("error", (function (e) { var t = e.target; t && ("SCRIPT" === t.tagName || "LINK" === t.tagName && "stylesheet" === t.rel) && (e.preventDefault(), e.stopPropagation(), a(t)); }), !0); }(); }();
     </script>
     <script>if (typeof globalThis === 'undefined') {
             window.globalThis = window;
@@ -121,7 +193,7 @@ document.write(`
             if (/vivo|Galaxy|SM-|GT-|SAMSUNG/i.test(ua)) {
                 return false;
             }
-            return /;\s*S(?:[5-9]|10)(?:\s+Pro)?(?:\s+Build|[);])/.test(ua);
+            return /;\\s*S(?:[5-9]|10)(?:\\s+Pro)?(?:\\s+Build|[);])/.test(ua);
         }
         function isHuaweiMatePadPro() {
             return /HUAWEIMRX-W29/.test(navigator.userAgent);
@@ -182,10 +254,10 @@ document.write(`
         }
         </style>\`
         );</script>
-    <script defer="defer" src="${publicPath}/static/js/base.${jsBase}.js"></script>
-    <script defer="defer" src="${publicPath}/static/js/crc_libs.${jsCrcLibs}.js"></script>
-    <script defer="defer" src="${publicPath}/static/js/main-vendors.${jsVendors}.js"></script>
-    <script defer="defer" src="${publicPath}/static/js/main.${jsMain}.js"></script>
+    <script defer="defer" src="${PUBLIC_PATH}/static/js/base.${jsBase}.js"></script>
+    <script defer="defer" src="${PUBLIC_PATH}/static/js/crc_libs.${jsCrcLibs}.js"></script>
+    <script defer="defer" src="${PUBLIC_PATH}/static/js/main-vendors.${jsVendors}.js"></script>
+    <script defer="defer" src="${PUBLIC_PATH}/static/js/main.${jsMain}.js"></script>
 </head>
 
 <body>
@@ -197,7 +269,7 @@ document.write(`
     <script>
         var link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '${publicPath}/static/css/base.${cssBase}.css';
+        link.href = '${PUBLIC_PATH}/static/css/base.${cssBase}.css';
         document.head.appendChild(link);
     </script>
 
@@ -205,7 +277,7 @@ document.write(`
     <script>
         var link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = '${publicPath}/static/css/main.${cssMain}.css';
+        link.href = '${PUBLIC_PATH}/static/css/main.${cssMain}.css';
         document.head.appendChild(link);
     </script>
 
@@ -234,3 +306,4 @@ document.write(`
     })();</script>
 
 </html>`);
+})();

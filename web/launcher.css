@@ -1,0 +1,523 @@
+/* KittenN 启动器样式（Material Design 3 设计令牌来自 mdui.css） */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Roboto", system-ui, -apple-system, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: rgb(var(--mdui-color-on-surface));
+    background-color: rgb(var(--mdui-color-surface));
+    background-image: radial-gradient(
+            900px 460px at 8% -12%,
+            rgba(var(--mdui-color-primary-container), 0.85),
+            transparent 68%
+        ),
+        radial-gradient(
+            720px 380px at 100% -6%,
+            rgba(var(--mdui-color-tertiary-container), 0.6),
+            transparent 70%
+        );
+    background-repeat: no-repeat;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease;
+}
+
+.page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 20px clamp(14px, 4vw, 32px) 48px;
+}
+
+/* ---------------- 顶栏 ---------------- */
+
+.appbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0 26px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.brand__mark {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: rgb(var(--mdui-color-on-primary));
+    background: rgb(var(--mdui-color-primary));
+    box-shadow: 0 6px 18px rgba(var(--mdui-color-primary), 0.28);
+}
+
+.brand__text {
+    min-width: 0;
+}
+
+.brand__text h1 {
+    margin: 0;
+    font-size: clamp(19px, 2.4vw, 24px);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.brand__text p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.appbar__spacer {
+    flex: 1;
+}
+
+/* ---------------- 布局 ---------------- */
+
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.panel {
+    display: block;
+    padding: clamp(18px, 2.4vw, 24px);
+    border-radius: 26px;
+    --shape-corner: 26px;
+}
+
+@media (max-width: 900px) {
+    .panel--summary {
+        order: 2;
+    }
+}
+
+/* ---------------- 表单区 ---------------- */
+
+.field + .field {
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(var(--mdui-color-outline-variant), 0.7);
+}
+
+.field__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.field h2,
+.field-title {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: rgb(var(--mdui-color-primary));
+}
+
+.field__head h2 {
+    margin-bottom: 0;
+}
+
+.field__hint,
+.slot-hint {
+    font-size: 12px;
+    line-height: 1.6;
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.field__hint {
+    margin: 0;
+}
+
+.slot-hint {
+    margin: 10px 0 0;
+}
+
+.field__count {
+    font-size: 12px;
+    color: rgb(var(--mdui-color-on-surface-variant));
+    white-space: nowrap;
+}
+
+.select {
+    position: relative;
+}
+
+.select mdui-select {
+    display: block;
+    width: 100%;
+}
+
+.select__chevron {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+/* mdui 的下拉菜单没有高度上限，版本多时会超出屏幕且无法滚动，
+   这里限制高度并允许菜单内部滚动（::part(menu) 是 mdui-select 暴露的菜单部分） */
+#versionSlot mdui-select::part(menu) {
+    max-height: min(52vh, 420px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+
+/* 环境分段按钮 */
+#envSlot mdui-segmented-button-group {
+    --shape-corner: 999px;
+}
+
+#envSlot mdui-segmented-button {
+    --shape-corner: 999px;
+    min-width: 0;
+}
+
+/* 调试选项行 */
+.rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0;
+}
+
+.row + .row {
+    border-top: 1px dashed rgba(var(--mdui-color-outline-variant), 0.6);
+}
+
+.row__text {
+    flex: 1;
+    min-width: 0;
+}
+
+.row__label {
+    display: block;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.row__hint {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+/* 调试选项分组 */
+.optgroup {
+    margin-top: 10px;
+    border-radius: 14px;
+    border: 1px solid rgba(var(--mdui-color-outline), 0.32);
+    background: rgba(var(--mdui-color-surface-container-high), 0.75);
+}
+
+.optgroup summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    list-style: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: rgb(var(--mdui-color-on-surface));
+    -webkit-tap-highlight-color: transparent;
+}
+
+.optgroup summary::-webkit-details-marker {
+    display: none;
+}
+
+.optgroup summary:hover {
+    background: rgba(var(--mdui-color-on-surface), 0.05);
+}
+
+.optgroup__name {
+    font-weight: 500;
+}
+
+.optgroup__count {
+    margin-left: auto;
+    font-size: 12px;
+    color: rgb(var(--mdui-color-on-surface-variant));
+    white-space: nowrap;
+}
+
+.optgroup__chevron {
+    flex: none;
+    color: rgb(var(--mdui-color-on-surface-variant));
+    transition: transform 0.2s ease;
+}
+
+.optgroup[open] .optgroup__chevron {
+    transform: rotate(180deg);
+}
+
+.optgroup__body {
+    padding: 0 14px 6px;
+}
+
+.optgroup .row {
+    padding: 9px 0;
+}
+
+/* 文本 / 下拉类型的选项行：说明在上，控件独占一行 */
+.row--field {
+    display: block;
+}
+
+.row--field mdui-text-field,
+.row--field .select {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+}
+
+/* ---------------- 右侧：链接与操作 ---------------- */
+
+.urlbox {
+    display: flex;
+    align-items: center;
+    min-height: 76px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid rgb(var(--mdui-color-outline-variant));
+    background: rgb(var(--mdui-color-surface-container-lowest));
+}
+
+.urlbox code {
+    display: block;
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+        "Liberation Mono", monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: rgb(var(--mdui-color-on-surface));
+    word-break: break-all;
+    white-space: pre-wrap;
+}
+
+.urlbox--empty code {
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 18px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 1.3;
+    background: rgb(var(--mdui-color-surface-container-high));
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.chip strong {
+    font-weight: 600;
+    color: rgb(var(--mdui-color-on-surface));
+}
+
+.chip--accent {
+    background: rgb(var(--mdui-color-secondary-container));
+    color: rgb(var(--mdui-color-on-secondary-container));
+}
+
+.chip--accent strong {
+    color: inherit;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.actions mdui-button {
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+@media (max-width: 420px) {
+    .actions {
+        flex-direction: column;
+    }
+
+    .actions mdui-button {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+}
+
+/* 构建产物哈希 */
+.hashbox {
+    margin-top: 18px;
+    border-radius: 14px;
+    background: rgba(var(--mdui-color-surface-container-high), 0.7);
+}
+
+.hashbox summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    color: rgb(var(--mdui-color-on-surface-variant));
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.hashbox summary::-webkit-details-marker {
+    display: none;
+}
+
+.hashbox summary:hover {
+    background: rgba(var(--mdui-color-on-surface), 0.06);
+}
+
+.hashbox__chevron {
+    flex: none;
+    transition: transform 0.2s ease;
+}
+
+.hashbox[open] .hashbox__chevron {
+    transform: rotate(180deg);
+}
+
+.hashlist {
+    display: grid;
+    gap: 6px;
+    padding: 2px 14px 12px;
+}
+
+.hashlist__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.hashlist__row span {
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.hashlist__row code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: rgb(var(--mdui-color-on-surface));
+}
+
+.note {
+    margin: 16px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.note kbd {
+    padding: 1px 5px;
+    border-radius: 5px;
+    border: 1px solid rgb(var(--mdui-color-outline-variant));
+    background: rgb(var(--mdui-color-surface-container-high));
+    font-family: inherit;
+    font-size: 11px;
+}
+
+/* ---------------- 状态 ---------------- */
+
+.state {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: rgb(var(--mdui-color-error-container));
+    color: rgb(var(--mdui-color-on-error-container));
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.state__text {
+    flex: 1;
+    min-width: 0;
+}
+
+.state--loading {
+    background: rgb(var(--mdui-color-surface-container-high));
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.state mdui-button {
+    flex: none;
+}
+
+footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.6;
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+footer a {
+    color: rgb(var(--mdui-color-primary));
+    text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}

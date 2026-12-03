@@ -1,140 +1,128 @@
 <!doctype html>
-<html lang="en" style="--sider-width: 0px" data-immersive-translate-page-theme="light">
+<html lang="zh-CN" class="mdui-theme-auto">
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport"
-        content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-    <meta name="environment" content="production" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="KittenN 离线包启动器：选择版本、环境与调试选项，生成启动链接。" />
+    <meta name="theme-color" content="#fef7ff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141218" media="(prefers-color-scheme: dark)" />
     <link rel="shortcut icon" href="icon.ico" />
-    <title>KittenN 存档</title>
-    <link href="./static/css/base.f1aba849.css" rel="stylesheet" />
-    <link href="./static/css/home.df2a850b.css" rel="stylesheet" />
-    <style>
-        /* 保证版本容器换行与间距，不破坏原有布局 */
-        #versionContainer {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            gap: 20px !important;
-            justify-content: center;
-            align-items: flex-start;
-        }
+    <title>KittenN 启动器</title>
 
-        /* 卡片基础宽度：大屏两列，小屏一列 */
-        #versionContainer .Create_create__Bp34W {
-            flex: 0 0 calc(50% - 10px) !important;
-            min-width: 0px !important;
-            box-sizing: border-box !important;
-            cursor: pointer;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-    </style>
-</head>
-
-<body style="min-width: 0">
-    <div id="root" style="min-width: 0">
-        <div class="layout_layout__iYjYv">
-            <div class="Header_wrapper__2Vc9N">
-                <img style="height: 30px" src="images/title.png" alt="logo" />
-                <div class="Header_flex1__6BEpQ"></div>
-            </div>
-            <div class="layout_main__jIils" style="min-width: 0">
-                <div class="layout_content__VKmwF">
-                    <div class="MyWorks_wrapper__kO2o2 MyWorks_tabOpenCourse__LMQBq" id="HOME_WORK">
-                        <div class="MyWorks_container__-2Pj6">
-                            <div class="MyWorks_stableWrapper__2yjAP">
-                                <div class="Stable_stable__8PGyI">
-                                    <!-- 动态版本卡片容器（保持原有类名） -->
-                                    <div class="Create_creates__QyoNp" id="versionContainer">
-                                        <!-- JavaScript动态渲染 -->
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <footer
-                            style="position: fixed;left: calc(50% - 14rem);top: calc(100% - 50px);font-size: 1.2rem;color: white;background: #6536E8;padding: 10px;border-radius: 100px;">
-                            　　！版本穿越仅用于体验，部分功能无法使用！　　</footer>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
+    <!-- 配置先行加载：主题偏好在首屏渲染前应用，避免闪烁 -->
+    <script src="./launcher.config.js"></script>
     <script>
         (function () {
-            // ========== 版本数据（自由增删改） ==========
-            const versions = [
-                { version: '1.8.53', url: './editor?ver=1.8.53' },
-                { version: '1.8.52', url: './editor?ver=1.8.52' },
-                { version: '1.8.51', url: './editor?ver=1.8.51' },
-                { version: '1.8.50', url: './editor?ver=1.8.50' },
-                { version: '1.8.49', url: './editor?ver=1.8.49' },
-                { version: '1.8.48', url: './editor?ver=1.8.48' },
-                { version: '1.8.47', url: './editor?ver=1.8.47' },
-                { version: '1.8.46', url: './editor?ver=1.8.46' },
-                { version: '1.8.45', url: './editor?ver=1.8.45' },
-                { version: '1.8.44', url: './editor?ver=1.8.44' },
-                { version: '1.8.43', url: './editor?ver=1.8.43' },
-                { version: '1.8.42', url: './editor?ver=1.8.42' },
-                { version: '1.8.41', url: './editor?ver=1.8.41' },
-                { version: '1.8.40', url: './editor?ver=1.8.40' },
-                { version: '1.8.39', url: './editor?ver=1.8.39' },
-                { version: '1.8.37', url: './1.8.37.html' },
-                { version: '1.8.35', url: './1.8.35.html' },
-                { version: '1.8.31', url: './1.8.31.html' },
-                { version: '内部测试版本1💀', url: 'https://www.bilibili.com/video/BV1GJ411x7h7/' },
-                { version: '内部测试版本2💀', url: 'https://www.bilibili.com/video/BV1GJ411x7h7/' },
-            ];
-
-            // 主题1（橙色，偶数索引）
-            const theme1 = {
-                cardClass: 'Create_create__Bp34W Create_create1__t-tGv',
-                bgImage: './static/media/bg1.85759ad918ac317c45ec.png',
-                addBtnSrc: 'images/orange_add_btn.png',
-                starSrc: 'images/orange_star.png',
-                radiusClass: 'Create_raduis1__yj0Q8'
-            };
-
-            // 主题2（绿色，奇数索引）
-            const theme2 = {
-                cardClass: 'Create_create__Bp34W Create_create2__L8WbH',
-                bgImage: './static/media/bg2.5ebc763e8121f8dd7db8.png',
-                addBtnSrc: 'images/green_add_btn.png',
-                starSrc: 'images/green_star.png',
-                radiusClass: 'Create_raduis2__Gw6eX'
-            };
-
-            function createVersionCard(data, index) {
-                const theme = (index % 2 === 0) ? theme1 : theme2;
-                // 始终显示星标
-                const starHTML = `<img class="Create_imgStar__N2WcD" src="${theme.starSrc}" alt="" />`;
-
-                // 使用div保持原始结构，通过onclick跳转（target="_blank"在新窗口打开）
-                return `
-                    <div class="${theme.cardClass}"
-                         style="background-image: url(${theme.bgImage});"
-                         onclick="window.open('${data.url}', '_blank', 'noopener,noreferrer')"
-                         title="打开版本 ${data.version}">
-                        <img class="Create_iconAdd__dR2Bx" src="${theme.addBtnSrc}" alt="" />
-                        <span>${data.version}</span>
-                        ${starHTML}
-                        <div class="${theme.radiusClass}"></div>
-                    </div>`;
-            }
-
-            function render() {
-                const container = document.getElementById('versionContainer');
-                if (!container) return;
-                container.innerHTML = versions.map((v, i) => createVersionCard(v, i)).join('');
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', render);
-            } else {
-                render();
-            }
+            var cfg = (window.LAUNCHER_CONFIG || {}).theme || {};
+            var allowed = ['auto', 'light', 'dark'];
+            var theme = cfg.default || 'auto';
+            try {
+                var saved = localStorage.getItem(cfg.storageKey || 'kn-launcher-theme');
+                if (saved && allowed.indexOf(saved) > -1) theme = saved;
+            } catch (e) { }
+            if (allowed.indexOf(theme) < 0) theme = 'auto';
+            var root = document.documentElement;
+            root.classList.remove('mdui-theme-light', 'mdui-theme-dark', 'mdui-theme-auto');
+            root.classList.add('mdui-theme-' + theme);
         })();
     </script>
+
+    <link rel="stylesheet" href="./vendor/mdui/mdui.css" />
+    <link rel="stylesheet" href="./launcher.css" />
+</head>
+
+<body>
+    <div class="page">
+        <header class="appbar">
+            <div class="brand">
+                <div class="brand__mark" aria-hidden="true">KN</div>
+                <div class="brand__text">
+                    <h1 id="siteTitle">KittenN 启动器</h1>
+                    <p id="siteSubtitle">选择版本、环境与调试选项，生成启动链接</p>
+                </div>
+            </div>
+            <div class="appbar__spacer"></div>
+            <mdui-button-icon id="themeBtn" title="切换主题" aria-label="切换主题"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2a10 10 0 0 0 0 20 10 10 0 0 0 0-20Zm0 2v16a8 8 0 0 1 0-16Z" />
+                </svg></mdui-button-icon>
+        </header>
+
+        <main class="grid">
+            <mdui-card class="panel" variant="filled">
+                <section class="field">
+                    <div class="field__head">
+                        <h2>版本</h2>
+                        <span class="field__count" id="versionCount"></span>
+                    </div>
+                    <div id="versionSlot">
+                        <div class="state state--loading">
+                            <div class="state__text">正在加载版本数据…</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="field">
+                    <h2>环境</h2>
+                    <div id="envSlot"></div>
+                    <p class="field__hint" id="envHint"></p>
+                </section>
+
+                <section class="field">
+                    <div class="field__head">
+                        <h2>调试选项</h2>
+                        <span class="field__count" id="debugCount"></span>
+                    </div>
+                    <div id="debugSlot"></div>
+                </section>
+            </mdui-card>
+
+            <mdui-card class="panel panel--summary" variant="filled">
+                <h2 class="field-title">启动链接</h2>
+                <div class="urlbox urlbox--empty" id="urlBox">
+                    <code id="urlText">选择版本后生成链接</code>
+                </div>
+
+                <div class="meta">
+                    <span class="chip">版本 <strong id="metaVer">—</strong></span>
+                    <span class="chip">环境 <strong id="metaEnv">—</strong></span>
+                    <span class="chip" id="metaDebugChip">调试 <strong id="metaDebug">关闭</strong></span>
+                </div>
+
+                <div class="actions">
+                    <mdui-button id="openBtn" variant="filled" disabled>直接打开</mdui-button>
+                    <mdui-button id="copyBtn" variant="tonal" disabled>复制链接</mdui-button>
+                </div>
+
+                <details class="hashbox" id="hashBox">
+                    <summary>
+                        <span>构建产物哈希</span>
+                        <svg class="hashbox__chevron" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                            <path d="M12 15.5 5.6 9.1 7 7.7l5 5 5-5 1.4 1.4z" />
+                        </svg>
+                    </summary>
+                    <div class="hashlist" id="hashList"></div>
+                </details>
+
+                <p class="note" id="noteSlot">
+                    链接可直接分享；<kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> 可快速打开。
+                </p>
+            </mdui-card>
+        </main>
+
+        <footer>
+            <p id="footerNote"></p>
+        </footer>
+    </div>
+
+    <noscript>
+        <div class="page">
+            <p>启动器需要启用 JavaScript 才能加载版本列表。</p>
+        </div>
+    </noscript>
+
+    <script src="./vendor/mdui/mdui.global.js"></script>
+    <script src="./launcher.js"></script>
 </body>
 
 </html>

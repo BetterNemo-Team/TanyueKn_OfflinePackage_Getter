@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /**
- * 从 web/achieves/{version}.html 中提取版本哈希数据，生成 window.verData 对象。
- * 额外提取 crc_libs，并在输出时给出相邻版本的 hash 变动报告。
+ * 从 web/achieves/{version}.html 中提取版本哈希数据，写入版本数据文件 web/verdata.js。
+ * 额外提取 crc_libs，并给出相邻版本的 hash 变动报告。
+ *
+ * 版本数据文件是唯一的版本来源，web/loader.js 只读取 window.verData，不再内置数据。
  *
  * 用法：
- *   node extract-verdata.js                                  # 默认扫描 web/achieves，打印到 stdout
- *   node extract-verdata.js web/achieves                     # 指定目录
- *   node extract-verdata.js web/achieves verdata.js          # 指定目录 + 输出文件
- *   node extract-verdata.js web/achieves verdata.js --report CHANGES.txt
- *                                                            # 同时把变动报告写入文件
+ *   node extract.js                                  # 扫描 web/achieves，写入 web/verdata.js
+ *   node extract.js web/achieves                     # 指定目录
+ *   node extract.js web/achieves web/verdata.js      # 指定目录 + 输出文件
+ *   node extract.js --report CHANGES.txt             # 同时把变动报告写入文件
+ *   node extract.js --stdout                         # 只打印到 stdout，不写文件
  */
 'use strict';
 
@@ -25,18 +27,25 @@ const KEY_TO_FILE = {
     cssMain: 'main.css',
     cssBase: 'base.css',
 };
+const DEFAULT_DIR = 'web/achieves';
+const DEFAULT_OUT = 'web/verdata.js';
 const USAGE = `
-用法: node extract-verdata.js [目录] [输出文件] [--report 报告文件]
+用法: node extract.js [目录] [输出文件] [--report 报告文件] [--stdout]
 
 参数:
-  目录        包含 {version}.html 的目录，默认 web/achieves
-  输出文件    生成的 verData 脚本输出路径，省略则打印到 stdout
+  目录        包含 {version}.html 的目录，默认 ${DEFAULT_DIR}
+  输出文件    版本数据文件路径，默认 ${DEFAULT_OUT}
   --report    额外把"相邻版本变动报告"写入指定文件（同时始终打印到 stderr）
+  --stdout    不写文件，仅把版本数据打印到 stdout
+
+版本数据文件内容为 \`window.verData = {...}\`，由 web/loader.js 与
+web/launcher.config.js 指定版本数据文件路径的启动器页共同读取。
 
 示例:
-  node extract-verdata.js
-  node extract-verdata.js web/achieves dist/verdata.js
-  node extract-verdata.js web/achieves dist/verdata.js --report dist/CHANGES.txt
+  node extract.js
+  node extract.js web/achieves web/verdata.js
+  node extract.js --report CHANGES.txt
+  node extract.js --stdout | head
 `.trim();
 
 /* ---------------------------- 解析 HTML ---------------------------- */
@@ -129,6 +138,11 @@ function extractFromHtml(html, fileVersion) {
 /* ---------------------------- 版本排序 ---------------------------- */
 
 function compareVersionsDesc(a, b) {
+    // "latest" 之类的别名排在所有数字版本之后
+    const isNumA = /^\d/.test(a);
+    const isNumB = /^\d/.test(b);
+    if (isNumA !== isNumB) return isNumA ? -1 : 1;
+
     const pa = a.split(/[.\-+]/).map((n) => parseInt(n, 10) || 0);
     const pb = b.split(/[.\-+]/).map((n) => parseInt(n, 10) || 0);
     const len = Math.max(pa.length, pb.length);
@@ -141,29 +155,27 @@ function compareVersionsDesc(a, b) {
 
 /* ---------------------------- 输出渲染 ---------------------------- */
 
+const FILE_HEADER = `/**
+ * 版本数据文件（自动生成，请勿手动编辑）
+ *
+ * 由 \`node extract.js\` 从 web/achieves/*.html 提取生成。
+ * 每个版本记录构建产物的内容哈希，loader.js 据此拼接 CDN 资源地址。
+ *
+ * 键为版本号，另外包含一个 \`latest\` 别名（最新一次抓取的快照）。
+ */`;
+
 function render(verData) {
-    const lines = ['const verData = {'];
+    const lines = [FILE_HEADER, 'window.verData = {'];
     for (const ver of Object.keys(verData)) {
-        lines.push(`'${ver}':{`);
+        lines.push(`  "${ver}": {`);
         for (const key of HASH_KEYS) {
             const val = verData[ver][key];
-            if (val) lines.push(`${key}:'${val}',`);
+            if (val) lines.push(`    ${key}: "${val}",`);
         }
-        lines.push('},');
+        lines.push('  },');
     }
-    lines.push('};');
-    return lines.join('') + '\n';
-    // const lines = ['const verData = {'];
-    // for (const ver of Object.keys(verData)) {
-    //     lines.push(`    '${ver}': {`);
-    //     for (const key of HASH_KEYS) {
-    //         const val = verData[ver][key];
-    //         if (val) lines.push(`        ${key}: '${val}',`);
-    //     }
-    //     lines.push('    },');
-    // }
-    // lines.push('};');
-    // return lines.join('\n') + '\n';
+    lines.push('};', '');
+    return lines.join('\n');
 }
 
 /**
@@ -182,7 +194,7 @@ function buildReport(sorted) {
             lines.push(`  ${cur.padEnd(width)}  （基线，无更旧版本）`);
             continue;
         }
-        const changed = HASH_KEYS.filter((k) => sorted[cur][k] !== sorted[prev][k]).map(k => KEY_TO_FILE[k]);
+        const changed = HASH_KEYS.filter((k) => sorted[cur][k] !== sorted[prev][k]).map((k) => KEY_TO_FILE[k]);
         const label = changed.length ? changed.join(', ') : '(无变动)';
         lines.push(`${cur} 更新文件：${label}`);
     }
@@ -195,6 +207,7 @@ async function main() {
     const rawArgs = process.argv.slice(2);
     const positional = [];
     let reportFile = null;
+    let stdoutOnly = false;
     for (let i = 0; i < rawArgs.length; i++) {
         const a = rawArgs[i];
         if (a === '--report' || a === '-r') {
@@ -204,6 +217,8 @@ async function main() {
                 return;
             }
             reportFile = path.resolve(rawArgs[++i]);
+        } else if (a === '--stdout') {
+            stdoutOnly = true;
         } else if (a === '--help' || a === '-h') {
             console.log(USAGE);
             return;
@@ -212,8 +227,8 @@ async function main() {
         }
     }
 
-    const dir = path.resolve(positional[0] || 'web/achieves');
-    const outFile = positional[1] ? path.resolve(positional[1]) : null;
+    const dir = path.resolve(positional[0] || DEFAULT_DIR);
+    const outFile = stdoutOnly ? null : path.resolve(positional[1] || DEFAULT_OUT);
 
     let entries;
     try {
@@ -263,7 +278,7 @@ async function main() {
         parsed++;
     }
 
-    // 按版本号降序
+    // 按版本号降序（latest 排在最后）
     const sorted = {};
     for (const ver of Object.keys(verData).sort(compareVersionsDesc)) {
         sorted[ver] = verData[ver];
@@ -288,8 +303,9 @@ async function main() {
     }
 
     if (outFile) {
+        await fsp.mkdir(path.dirname(outFile), { recursive: true });
         await fsp.writeFile(outFile, output, 'utf8');
-        console.error(`[ok] 已写入 ${outFile}`);
+        console.error(`[ok] 版本数据已写入 ${outFile}`);
     } else {
         process.stdout.write(output);
     }

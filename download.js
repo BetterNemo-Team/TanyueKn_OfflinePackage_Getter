@@ -5,6 +5,7 @@ const https = require("https");
 const NO_SUCH_KEY = Buffer.from("NoSuchKey");
 const BASE_URL = "https://creation.bcmcdn.com/neko/web/release";
 const UNAVAILABLE_FILE = "unavailable.json";
+const VERDATA_FILE = "web/verdata.js";
 
 // ---------------- 无法访问列表的读写 ----------------
 
@@ -100,23 +101,20 @@ function download(path, localPath) {
 
 // ---------------- 主流程 ----------------
 
-fs.readFile("web/loader.js", "utf-8", (err, data) => {
+// 版本数据统一从 verdata.js 读取（由 extract.js 生成），loader.js 不再内置数据
+fs.readFile(VERDATA_FILE, "utf-8", (err, data) => {
     if (err) {
-        console.error("读取文件出错:", err);
+        console.error("读取版本数据文件出错:", err);
         return;
     }
-    class URLSearchParams {
-        constructor(query) {
-            this.query = query;
-        }
-        get(key) {
-            return "1.8.53";
-        }
+    // verdata.js 的内容是 `window.verData = {...}`，用一个假的 window 接住即可
+    const sandbox = {};
+    new Function("window", data)(sandbox);
+    const verData = sandbox.verData;
+    if (!verData) {
+        console.error("版本数据文件中没有 window.verData:", VERDATA_FILE);
+        return;
     }
-    const window = { location: { search: "" } };
-    const document = { write: () => {} };
-    eval(data);
-    const verData = window.verData;
     Object.keys(verData).forEach(ver => {
         const { jsMain, jsVendors, jsBase, cssMain, cssBase, jsCrcLibs } = verData[ver];
         const paths = [
