@@ -1,9 +1,35 @@
 name: 检查离线包更新
 
+# 完整链路：
+#   1. 查上游接口，版本变化才继续
+#   2. 下载 https://kn.codemao.cn/editor → web/achieves/{version}.html
+#   3. 校验页面真实性，并与上一版本归档页对比（完全相同 → Issue 里打警告）
+#   4. node extract.js 重新生成 web/verdata.js
+#   5. node download.js 补齐缺失静态资源
+#   6. 提交仓库（归档页 + verdata.js + static + unavailable.json + last_version.txt）
+#   7. 开 Issue + 发钉钉
+#
+# 拿不到编辑器页面时，仍会推进 last_version.txt（避免每 6 小时重复开同一个 Issue），
+# 并在 Issue / 钉钉正文顶部标注「未能获取到编辑器页面，请手动更新」。
+
 on:
   schedule:
     - cron: '0 0,6,12,18 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+# 同一时间只允许一个运行，避免两次任务同时改 verdata.js / last_version.txt
+concurrency:
+  group: check-offline-update
+  cancel-in-progress: false
+
+env:
+  EDITOR_URL: https://kn.codemao.cn/editor
+  ARCHIVE_DIR: web/achieves
+  VERSION_FILE: .github/last_version.txt
 
 jobs:
   check-update:
@@ -19,7 +45,7 @@ jobs:
         id: fetch
         run: |
           API_URL="https://api-creation.codemao.cn/common/config/offline-package-search?project_name=tanyue_kn&env=production"
-          RESPONSE=$(curl -s "$API_URL")
+          RESPONSE=$(curl -sS --retry 3 --max-time 60 "$API_URL")
           echo "$RESPONSE" | jq .  # 打印原始响应，便于调试
 
           VERSION=$(echo "$RESPONSE" | jq -r '.tanyue_kn.version')
@@ -34,13 +60,15 @@ jobs:
       - name: 比较版本
         id: compare
         run: |
-          VERSION_FILE=".github/last_version.txt"
           NEW_VERSION="${{ steps.fetch.outputs.version }}"
           if [ ! -f "$VERSION_FILE" ]; then
             echo "未找到历史版本，视为更新。"
+            echo "old_version=" >> $GITHUB_OUTPUT
             echo "update=true" >> $GITHUB_OUTPUT
           else
-            OLD_VERSION=$(cat "$VERSION_FILE")
+            # 本仓库的 last_version.txt 是 CRLF 换行，必须去掉 \r，否则会永远判定为「有更新」
+            OLD_VERSION=$(tr -d '\r\n' < "$VERSION_FILE")
+            echo "old_version=$OLD_VERSION" >> $GITHUB_OUTPUT
             if [ "$NEW_VERSION" != "$OLD_VERSION" ]; then
               echo "版本变化：$OLD_VERSION -> $NEW_VERSION"
               echo "update=true" >> $GITHUB_OUTPUT
@@ -50,67 +78,266 @@ jobs:
             fi
           fi
 
-      - name: 更新版本记录并推送
+      - name: 下载编辑器官网页面
         if: steps.compare.outputs.update == 'true'
+        id: editor
         run: |
-          echo "${{ steps.fetch.outputs.version }}" > .github/last_version.txt
+          set -uo pipefail
+          TMP="$RUNNER_TEMP/editor.html"
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
+          echo "下载 ${EDITOR_URL} → ${TMP}"
+          HTTP_CODE=$(curl -sS -L --compressed --max-time 120 \
+            --retry 3 --retry-delay 5 --retry-connrefused \
+            -A "$UA" \
+            -H 'Accept: text/html,application/xhtml+xml' \
+            -o "$TMP" -w '%{http_code}' "$EDITOR_URL") || HTTP_CODE="000"
+
+          SIZE=$(wc -c < "$TMP" 2>/dev/null | tr -d ' ')
+          SIZE=${SIZE:-0}
+          echo "HTTP ${HTTP_CODE}，${SIZE} 字节"
+
+          REASON=""
+          if [ "$HTTP_CODE" != "200" ]; then
+            REASON="下载失败：HTTP ${HTTP_CODE}"
+          elif [ "$SIZE" -lt 1024 ]; then
+            REASON="下载内容过小（${SIZE} 字节），不是编辑器页面"
+          elif ! grep -q 'creation\.bcmcdn\.com' "$TMP"; then
+            REASON="页面中没有 CDN 资源引用（creation.bcmcdn.com），不是编辑器页面"
+          elif ! grep -Eq '/static/(js|css)/[A-Za-z0-9_-]+\.[0-9a-f]{6,}\.(js|css)' "$TMP"; then
+            REASON="页面中找不到带哈希的构建产物引用，不是编辑器页面"
+          fi
+
+          if [ -z "$REASON" ]; then
+            echo "html_ok=true" >> $GITHUB_OUTPUT
+            echo "页面校验通过"
+          else
+            echo "html_ok=false" >> $GITHUB_OUTPUT
+            echo "::warning::${REASON}"
+            echo "---- 响应开头 40 行（便于排查） ----"
+            head -40 "$TMP" || true
+          fi
+          echo "reason=${REASON}" >> $GITHUB_OUTPUT
+
+      - name: 校验页面并与上一版本对比
+        if: steps.compare.outputs.update == 'true' && steps.editor.outputs.html_ok == 'true'
+        id: sanity
+        env:
+          NEW_VERSION: ${{ steps.fetch.outputs.version }}
+          OLD_VERSION: ${{ steps.compare.outputs.old_version }}
+        run: |
+          set -uo pipefail
+          TMP="$RUNNER_TEMP/editor.html"
+          NEW_FILE="$ARCHIVE_DIR/${NEW_VERSION}.html"
+
+          # 提取构建产物文件名（去目录、去重排序），作为「内容签名」
+          sig() {
+            grep -Eo '/static/(js|css)/[A-Za-z0-9_-]+\.[0-9a-f]{6,}\.(js|css)' "$1" \
+              | sed 's#.*/##' | sort -u | tr '\n' ' '
+          }
+
+          # 找上一版本的归档页（排除本次要写入的那个文件）
+          PREV_FILE=""
+          if [ -n "$OLD_VERSION" ] && [ -f "$ARCHIVE_DIR/${OLD_VERSION}.html" ]; then
+            PREV_FILE="$ARCHIVE_DIR/${OLD_VERSION}.html"
+          else
+            PREV_FILE=$(ls -1 "$ARCHIVE_DIR"/*.html 2>/dev/null \
+              | grep -v "/${NEW_VERSION}\.html$" | sort -V | tail -1 || true)
+          fi
+
+          SAME=false
+          REASON=""
+          if [ -n "$PREV_FILE" ] && [ -f "$PREV_FILE" ]; then
+            PREV_HASH=$(sha256sum "$PREV_FILE" | cut -d' ' -f1)
+            NEW_HASH=$(sha256sum "$TMP" | cut -d' ' -f1)
+            PREV_SIG=$(sig "$PREV_FILE")
+            NEW_SIG=$(sig "$TMP")
+            echo "上一版本：$(basename "$PREV_FILE")"
+            echo "  sha256   ${PREV_HASH}"
+            echo "  产物签名 ${PREV_SIG}"
+            echo "本次下载："
+            echo "  sha256   ${NEW_HASH}"
+            echo "  产物签名 ${NEW_SIG}"
+
+            if [ "$PREV_HASH" = "$NEW_HASH" ] || { [ -n "$PREV_SIG" ] && [ "$PREV_SIG" = "$NEW_SIG" ]; }; then
+              SAME=true
+              REASON="下载到的页面与上一版本（$(basename "$PREV_FILE" .html)）完全相同，CDN 可能尚未刷新，本次归档没有实际新内容"
+              echo "::warning::${REASON}"
+            fi
+          else
+            echo "没有可对比的上一版本归档页，跳过对比"
+          fi
+
+          # 内容有效就归档（即使是空版本也保留一条与版本号一一对应的记录）
+          mkdir -p "$ARCHIVE_DIR"
+          cp "$TMP" "$NEW_FILE"
+          echo "已归档 ${NEW_FILE}（$(wc -c < "$NEW_FILE" | tr -d ' ') 字节）"
+
+          echo "same=$SAME" >> $GITHUB_OUTPUT
+          echo "reason=${REASON}" >> $GITHUB_OUTPUT
+
+      - name: 重新生成版本数据
+        if: steps.editor.outputs.html_ok == 'true'
+        run: |
+          set -o pipefail
+          node extract.js --report changes.txt
+          echo "---- 相邻版本变动报告 ----"
+          cat changes.txt || true
+
+      - name: 下载缺失的静态资源
+        if: steps.editor.outputs.html_ok == 'true'
+        run: |
+          # 已确认 404 的资源会被 download.js 记进 unavailable.json 并跳过，这里失败不阻塞提交
+          timeout 900 node download.js || echo "::warning::download.js 未正常结束（超时或出错），请查看上方日志"
+          echo "---- 本次新增的静态资源 ----"
+          git status --porcelain web/static | head -60 || true
+
+      - name: 提交归档结果并推送
+        if: steps.compare.outputs.update == 'true'
+        env:
+          NEW_VERSION: ${{ steps.fetch.outputs.version }}
+          HTML_OK: ${{ steps.editor.outputs.html_ok }}
+          SAME: ${{ steps.sanity.outputs.same }}
+        run: |
+          set -euo pipefail
+
+          # 无论页面是否取到都推进版本号，避免每 6 小时重复开同一个 Issue
+          printf '%s\n' "$NEW_VERSION" > "$VERSION_FILE"
+
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add .github/last_version.txt
-          git commit -m "更新 tanyue_kn 版本到 ${{ steps.fetch.outputs.version }}"
-          git push
+          git add -A "$ARCHIVE_DIR" web/verdata.js web/static unavailable.json "$VERSION_FILE"
+
+          if git diff --cached --quiet; then
+            echo "没有需要提交的改动"
+            exit 0
+          fi
+
+          if [ "$SAME" = "true" ]; then
+            MSG="归档 tanyue_kn ${NEW_VERSION}（页面与上一版相同，待人工确认）"
+          elif [ "$HTML_OK" != "true" ]; then
+            MSG="更新 tanyue_kn 版本号到 ${NEW_VERSION}（编辑器官网页面获取失败，未归档）"
+          else
+            MSG="归档 tanyue_kn ${NEW_VERSION}"
+          fi
+
+          git commit -m "$MSG"
+          for i in 1 2 3; do
+            if git push; then
+              echo "推送成功"
+              break
+            fi
+            echo "第 ${i} 次推送失败，同步远端后重试"
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}" || true
+            sleep 5
+          done
 
       - name: 生成精美的 Markdown Issue 正文
         if: steps.compare.outputs.update == 'true'
         id: markdown
+        env:
+          NEW_VERSION: ${{ steps.fetch.outputs.version }}
+          HTML_OK: ${{ steps.editor.outputs.html_ok }}
+          SAME: ${{ steps.sanity.outputs.same }}
+          FETCH_REASON: ${{ steps.editor.outputs.reason }}
+          SAME_REASON: ${{ steps.sanity.outputs.reason }}
         run: |
+          set -uo pipefail
+
+          VERSION="$NEW_VERSION"
           PROJECT_NAME=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.project_name')
           ENV=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.env')
           ENV_TAG=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.env_tag')
-          VERSION=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.version')
           MD5=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.md5')
           ZIP_URL=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.zip_url')
           JSON_URL=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.json_url')
           NOW=$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')
           echo "NOW=$NOW" >> $GITHUB_ENV
 
-          DATE=$(curl -s "$JSON_URL" | jq -r '.date // "未知"')
+          DATE=$(curl -sS --retry 3 --max-time 60 "$JSON_URL" 2>/dev/null | jq -r '.date // "未知"')
           if [ -z "$DATE" ] || [ "$DATE" = "null" ]; then
             DATE="未知"
           fi
           echo "DATE=$DATE" >> $GITHUB_ENV
 
-          cat << 'EOF' > issue_body.md
-          # `$VERSION`
+          # ---- 是否需要「请手动更新」的警告 ----
+          WARN=false
+          WARN_REASON=""
+          if [ "$HTML_OK" != "true" ]; then
+            WARN=true
+            WARN_REASON="${FETCH_REASON:-未能下载到编辑器官网页面}"
+          elif [ "$SAME" = "true" ]; then
+            WARN=true
+            WARN_REASON="${SAME_REASON:-内容与上一版本完全相同}"
+          fi
+          echo "WARN=$WARN" >> $GITHUB_ENV
+          echo "WARN_REASON=$WARN_REASON" >> $GITHUB_ENV
 
-          > 此 Issue 由 **GitHub Actions 自动创建**，请勿手动修改。  
-          > 检测时间：$NOW
+          # ---- 归档结果表格的状态文案 ----
+          if [ "$HTML_OK" = "true" ]; then
+            DL_STATE="✅ 已保存到 \`${ARCHIVE_DIR}/${VERSION}.html\`"
+            PIPE_STATE="✅ 已重新生成 \`web/verdata.js\`"
+            RES_STATE="✅ 已补齐缺失的静态资源"
+          else
+            DL_STATE="❌ 失败（${FETCH_REASON:-未知原因}）"
+            PIPE_STATE="⏭ 已跳过"
+            RES_STATE="⏭ 已跳过"
+          fi
+          if [ "$SAME" = "true" ]; then
+            CMP_STATE="⚠️ 与上一版本完全相同"
+          elif [ "$HTML_OK" = "true" ]; then
+            CMP_STATE="✅ 内容有变化"
+          else
+            CMP_STATE="⏭ 已跳过"
+          fi
 
-          ---
+          CHANGE_LINE="（无）"
+          if [ "$HTML_OK" = "true" ] && [ -f changes.txt ]; then
+            FOUND=$(grep -m1 -E "^${VERSION} 更新文件：" changes.txt || true)
+            if [ -n "$FOUND" ]; then
+              CHANGE_LINE="\`${FOUND#*：}\`"
+            fi
+          fi
 
-          ## 📦 离线包信息
+          {
+            printf '# `%s`\n\n' "$VERSION"
+            printf '> 此 Issue 由 **GitHub Actions 自动创建**，请勿手动修改。  \n'
+            printf '> 检测时间：%s\n\n' "$NOW"
 
-          | 属性 | 值 |
-          |------|----|
-          | **项目名称** | `$PROJECT_NAME` |
-          | **环境** | `$ENV` |
-          | **环境标签** | `$ENV_TAG` |
-          | **版本号** | `$VERSION` |
-          | **MD5** | `$MD5` |
-          | **ZIP 下载** | [下载]($ZIP_URL) |
-          | **内部文件校验** | [查看]($JSON_URL) |
-          | **发布日期** | $DATE |
-          EOF
+            if [ "$WARN" = "true" ]; then
+              printf -- '---\n\n'
+              printf '## ⚠️ 未能获取到编辑器页面，请手动更新\n\n'
+              printf '> **原因**：%s\n' "$WARN_REASON"
+              printf '>\n'
+              printf '> 自动流程已经跑完（版本号已记录、能归档的都已归档），但这一版的内容**不可信**，请人工补齐：\n\n'
+              printf '1. 打开 %s ，把页面另存为 `%s/%s.html`\n' "$EDITOR_URL" "$ARCHIVE_DIR" "$VERSION"
+              printf '2. 本地执行 `node extract.js && node download.js`\n'
+              printf '3. 提交 `%s/%s.html`、`web/verdata.js`、`web/static/`、`unavailable.json`\n\n' "$ARCHIVE_DIR" "$VERSION"
+            fi
 
-          sed -i "s|\$NOW|$NOW|g" issue_body.md
-          sed -i "s|\$PROJECT_NAME|$PROJECT_NAME|g" issue_body.md
-          sed -i "s|\$ENV|$ENV|g" issue_body.md
-          sed -i "s|\$ENV_TAG|${ENV_TAG:-无}|g" issue_body.md
-          sed -i "s|\$VERSION|$VERSION|g" issue_body.md
-          sed -i "s|\$MD5|$MD5|g" issue_body.md
-          sed -i "s|\$ZIP_URL|$ZIP_URL|g" issue_body.md
-          sed -i "s|\$JSON_URL|$JSON_URL|g" issue_body.md
-          sed -i "s|\$DATE|$DATE|g" issue_body.md
+            printf -- '---\n\n'
+            printf '## 📦 离线包信息\n\n'
+            printf '| 属性 | 值 |\n'
+            printf '|------|----|\n'
+            printf '| **项目名称** | `%s` |\n' "$PROJECT_NAME"
+            printf '| **环境** | `%s` |\n' "$ENV"
+            printf '| **环境标签** | `%s` |\n' "${ENV_TAG:-无}"
+            printf '| **版本号** | `%s` |\n' "$VERSION"
+            printf '| **MD5** | `%s` |\n' "$MD5"
+            printf '| **ZIP 下载** | [下载](%s) |\n' "$ZIP_URL"
+            printf '| **内部文件校验** | [查看](%s) |\n' "$JSON_URL"
+            printf '| **发布日期** | %s |\n\n' "$DATE"
+
+            printf -- '---\n\n'
+            printf '## 🤖 自动归档\n\n'
+            printf '| 步骤 | 结果 |\n'
+            printf '|------|------|\n'
+            printf '| 下载 `%s` | %s |\n' "$EDITOR_URL" "$DL_STATE"
+            printf '| 与上一版本对比 | %s |\n' "$CMP_STATE"
+            printf '| 生成版本数据 | %s |\n' "$PIPE_STATE"
+            printf '| 补齐静态资源 | %s |\n' "$RES_STATE"
+            printf '| 本次变更产物 | %s |\n' "$CHANGE_LINE"
+          } > issue_body.md
 
           echo "Markdown Issue 正文已生成。"
           cat issue_body.md
@@ -118,29 +345,32 @@ jobs:
       - name: 生成钉钉通知内容
         if: steps.compare.outputs.update == 'true'
         run: |
+          set -uo pipefail
           PROJECT_NAME=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.project_name')
           ENV=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.env')
           ENV_TAG=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.env_tag')
-          VERSION=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.version')
+          VERSION="${{ steps.fetch.outputs.version }}"
           MD5=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.md5')
           ZIP_URL=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.zip_url')
           JSON_URL=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.json_url')
 
-          cat > dingtalk_body.md << EOF
-          # $VERSION
-
-          > 此通知由 **GitHub Actions 自动发送**  
-          > 检测时间：$NOW
-
-          - **项目名称**：$PROJECT_NAME
-          - **环境**：$ENV
-          - **环境标签**：${ENV_TAG:-无}
-          - **版本号**：$VERSION
-          - **MD5**：$MD5
-          - **ZIP 下载**：$ZIP_URL
-          - **内部文件校验**：$JSON_URL
-          - **发布日期**：$DATE
-          EOF
+          {
+            printf '# %s\n\n' "$VERSION"
+            printf '> 此通知由 **GitHub Actions 自动发送**  \n'
+            printf '> 检测时间：%s\n\n' "$NOW"
+            if [ "${WARN:-false}" = "true" ]; then
+              printf '> ### ⚠️ 未能获取到编辑器页面，请手动更新\n'
+              printf '> %s\n\n' "$WARN_REASON"
+            fi
+            printf -- '- **项目名称**：%s\n' "$PROJECT_NAME"
+            printf -- '- **环境**：%s\n' "$ENV"
+            printf -- '- **环境标签**：%s\n' "${ENV_TAG:-无}"
+            printf -- '- **版本号**：%s\n' "$VERSION"
+            printf -- '- **MD5**：%s\n' "$MD5"
+            printf -- '- **ZIP 下载**：%s\n' "$ZIP_URL"
+            printf -- '- **内部文件校验**：%s\n' "$JSON_URL"
+            printf -- '- **发布日期**：%s\n' "$DATE"
+          } > dingtalk_body.md
 
           echo "钉钉通知内容已生成："
           cat dingtalk_body.md

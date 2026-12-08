@@ -17,7 +17,7 @@
 
 - 上游接口：`https://api-creation.codemao.cn/common/config/offline-package-search?project_name=tanyue_kn&env=production`
 - 资源 CDN 根：`https://creation.bcmcdn.com/neko/web/release`（`web/loader.js` 中的 `PUBLIC_PATH` 常量）
-- GitHub Action 每 6 小时检查一次更新，版本变化时开 Issue + 发钉钉通知（见 `.github/workflows/check-offline-update.yml`），它**不**负责抓包和生成数据文件
+- GitHub Action 每 6 小时检查一次更新（`.github/workflows/check-offline-update.yml`）：版本变化时**自动下载 `https://kn.codemao.cn/editor` 归档到 `web/achieves/{version}.html`，接着跑 `node extract.js` + `node download.js` 并提交仓库**，最后开 Issue + 发钉钉通知。抓不到页面（或抓到的和上一版一模一样）时照常提交已拿到的内容，只在 Issue 里标「未能获取到编辑器页面，请手动更新」。
 
 ## 目录结构
 
@@ -26,7 +26,7 @@ extract.js                 从 web/achieves/*.html 提取哈希 → 写入 web/v
 download.js                按 verdata.js 补齐缺失的静态资源到 web/static/
 unavailable.json           download.js 记录的 404 资源，避免重复请求
 cf-build.sh                Cloudflare Pages 构建脚本：mv ./web/* .（web 变成站点根目录）
-.github/                   定时检查上游版本 + 通知
+.github/                   定时检查上游版本 → 自动归档页面 + 生成数据 + 提交 + 通知
 web/
   index.html               启动器主页（MDUI 3 风格）
   launcher.config.js       启动器全部可配置项（改这里，不改 index.html/launcher.js）
@@ -42,7 +42,7 @@ web/
 docs/                     版本比对与调研文档（不是站点内容，不会被 cf-build.sh 发布）
 ```
 
-> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）。这几份可以直接当「查具体开关 / 查 SDK 用法」的手册用。
+> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）。这几份可以直接当「查具体开关 / 查 SDK 用法」的手册用。
 
 ## 数据流
 
@@ -69,6 +69,15 @@ node extract.js                                  # 扫描 web/achieves → 写 w
 node extract.js --stdout                         # 只看结果不写文件
 node extract.js web/achieves web/verdata.js --report CHANGES.txt
 node download.js                                 # 下载 verdata.js 里缺失的静态资源
+
+# 手动补一个版本（自动流程失败时照这个顺序做）
+curl -L --compressed -A 'Mozilla/5.0' -o web/achieves/1.8.57.html https://kn.codemao.cn/editor
+node extract.js --report changes.txt && node download.js
+git add -A web unavailable.json && git commit -m "归档 tanyue_kn 1.8.57"
+
+# 手动触发一次定时任务（GitHub CLI）
+gh workflow run check-offline-update.yml
+gh run watch
 ```
 
 本地预览（不要用 file://，`fetch`/模块行为会不同）：
@@ -111,6 +120,11 @@ cd web && python -m http.server 8123
 6. 旧版本的 CSS/JS 是内容哈希文件名，**不要**给 CDN 地址加查询参数或改写路径，否则可能命中错误缓存。
 7. 静态资源走 `creation.bcmcdn.com`，本仓库的 `web/static/` 只是备份副本，页面本身不依赖它（备份用途）。
 8. 部署：Cloudflare Pages 执行 `cf-build.sh` 把 `web/` 内容提到根目录，因此站内路径都写相对路径（`./verdata.js`、`./editor.html`）。
+9. **`https://kn.codemao.cn/editor` 就是归档页的正源**：`curl -L --compressed` 拿到的是 8971 字节的同一份 shell（实测与 `web/achieves/1.8.56.html` 的 sha256 完全一致），页面里没有 `window.verData`，`extract.js` 走「从资源 URL 抠 hash」的兜底路径即可正常解析。带 `--compressed` 时 `curl -w %{size_download}` 报的是压缩后大小（≈3.2KB），**不要**用它判断页面是否正常，用 `wc -c` 看落盘后的字节数。
+10. **`last_version.txt` 是 CRLF 换行**（`1.8.56\r\n`）。读它必须 `tr -d '\r\n'`，否则 `$NEW_VERSION != $OLD_VERSION` 永远成立，每 6 小时都判定「有更新」。写回去时用 `printf '%s\n'`。
+11. 工作流的「页面是否可信」判定有两条，任一命中就在 Issue 顶部写「未能获取到编辑器页面，请手动更新」：①下载失败 / 非 200 / <1024 字节 / 页面里没有 `creation.bcmcdn.com` 或带哈希的产物引用；②与上一版归档页 **sha256 相同或产物签名（`static/{js,css}/名字.hash.ext` 排序后的集合）相同**。用签名兜底是因为历史上有些归档页是浏览器另存（体积不同），只比 sha256 会漏判。
+12. 自动流程拿不到页面时**仍然推进 `last_version.txt` 并照常提交**（能归档的就归档），目的是避免同一个版本每 6 小时反复开 Issue。代价是：如果只是 CDN 临时抖动，这一版不会被自动重试，需要照 Issue 里的手动步骤补。
+13. **改工作流时别用 heredoc 写多行文本**：`run: |` 是 YAML 块标量，heredoc 结束符 `EOF` 必须出现在「去缩进后的第 0 列」，在 YAML 里就得写到和脚本同级的 10 空格缩进，稍不留神就整段解析失败。Issue/钉钉正文统一用 `printf` 逐行拼装（`{ printf ...; } > issue_body.md`），改文案时也不会碰到这类坑。
 
 ## 比对两个版本的更新内容
 
@@ -234,6 +248,37 @@ diff -u .tmpdiff/tok_a.txt .tmpdiff/tok_b.txt | grep -c '^@@'
 1. **判空版本用逐字节比较**：体积完全相同、token 流 0 hunk 时，别再读 diff，直接比字节。1.8.41→1.8.42 全文件只差 9 个字节（模块 `4147` 的 `e.exports={i8:"1.8.41"}` → `"1.8.42"` + sourceMappingURL），一眼定性为「只改版本号重新打包」。
 2. **懒加载 chunk 也能从 CDN 取**：`https://creation.bcmcdn.com/neko/web/release/static/js/<id>.<hash>.chunk.js` 直接下。主包只改 `n.e()` 映射表、正文没动时，实质改动全在 chunk 里 —— 1.8.43→1.8.44 就是这种情况（chunk `6062` 只是压缩器把 `l`/`u`、`g`/`w` 对调）。
 3. **归档页的引用方式能判「抓取来源」**：`src="https://creation.bcmcdn.com/…"` + JS 动态插 CSS = 线上页面；`src="./static/…"` + `<link>` 直引 + 空的 retry `<script>` + `${PAD_ZOOM}` 未替换 = 离线包 / 构建前模板。1.8.47 是后者，且它 6 个哈希里有 4 个在 CDN 上 404（`unavailable.json` 已记录），连 `web/static/css/main.a641ecdf.css` 存的都是 OSS `NoSuchKey` 报错 XML（418 B，被当成正常响应存了）—— 这一版只能记「未发布 / 已回滚」，不要硬做结论。
+
+### 3.7 先按模块切包，再 diff（模块 id 重排时的唯一可行路径）
+
+1.8.55→1.8.56 踩到一个更麻烦的情况：**webpack 模块 id 整体重排**（`4876→60501`、`60501→13825`、`16424→32764`），整个 bundle 的 token diff 直接给出 208 个 hunk，八成是 `n(4876)`→`n(60501)` 这种引用重编号。可行路径：
+
+```bash
+# 按 ,ID:function(e,t,n){ 切出模块表，先按「正文完全相同」配对，剩下按体积排序
+python -c "
+import re,collections
+BND=re.compile(r'[,{](\d{2,7}):function\(e,t,n\)\{')
+def mods(p):
+    s=open(p,encoding='utf8',errors='replace').read()
+    st=[(m.group(1),m.start()) for m in BND.finditer(s)]
+    return {mid:s[pos:(st[k+1][1] if k+1<len(st) else pos+400000)] for k,(mid,pos) in enumerate(st)}
+O=mods('OLD.js'); N=mods('NEW.js')
+inv=collections.defaultdict(list)
+for m,b in N.items(): inv[b].append(m)
+print('identical',sum(1 for b in O.values() if b in inv),'/',len(O))
+for m,b in sorted(O.items(),key=lambda kv:-len(kv[1])): 
+    if b not in inv: print(m,len(b))     # 未配对 = 改过或新增，按体积降序看
+"
+```
+
+判读规则：**体积差只有 1–30 B 的未配对模块基本都是「引用了被重编号的模块」**（`60501` 和 `13825` 都是 5 位，长度还不变，只能靠内容识别）；只有体积差几十 B 以上、或含新增函数/新增状态的模块才需要细读。1.8.56 用这招把 476→478 个模块缩到 13 个真正改动的（其中 2 个是新增模块）。
+
+配套两条：
+
+- **token 过滤一定要丢掉 1–2 字符的标识符**。压缩器整体重排短名后，每个 hunk 都会变成 `return ve.rq → return Ne.rq`；只保留「字符串 + 数字 + 长度 ≥3 的标识符」，hunk 数才能从 208 掉到十几个。
+- **判「有没有新文案」用解码后的中文字面量集合**，不要用整包字符串差集：`set(re.finditer(r'"([^"]*)"'))` 只统计含 `[\u4e00-\u9fff]` 的条目，1.8.56 两侧都是 3228 条且完全相同 → 一句话定性「没有新提示语」。
+
+⚠️ **坑：单引号会让字符串差集彻底失真**。压缩代码用双引号，但字符串里可能出现撇号（`don't`、`")})`、`'))`），于是 `'((?:[^'\\]|\\.)*)'` 会从一个撇号跨到几十万字符外的另一个撇号，产出「新增了一整段代码字符串」的假条目（1.8.56 初版脚本里 42 条「新增字符串」有 30 多条是这么来的）。**只匹配双引号＋反引号**，必要时给匹配长度加上限。
 
 ### 4. 落到「模块 + 语义」
 
