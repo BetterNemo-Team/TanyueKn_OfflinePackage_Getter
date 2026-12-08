@@ -7,6 +7,14 @@
  * 键为版本号，另外包含一个 `latest` 别名（最新一次抓取的快照）。
  */
 window.verData = {
+  "1.8.56": {
+    jsMain: "3d2445c6",
+    jsVendors: "c5476236",
+    jsBase: "f5b59070",
+    jsCrcLibs: "a311c78d",
+    cssMain: "3e7baefc",
+    cssBase: "8046c7d3",
+  },
   "1.8.55": {
     jsMain: "ba301cef",
     jsVendors: "c5476236",

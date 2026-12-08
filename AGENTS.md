@@ -42,7 +42,7 @@ web/
 docs/                     版本比对与调研文档（不是站点内容，不会被 cf-build.sh 发布）
 ```
 
-> `docs/versions-1.8.49-1.8.52.md` 是逐版本更新总结；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）。这两份可以直接当「查具体开关」的手册用。
+> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）。这几份可以直接当「查具体开关 / 查 SDK 用法」的手册用。
 
 ## 数据流
 
@@ -107,7 +107,7 @@ cd web && python -m http.server 8123
 2. **`editor.html` 的脚本顺序不能变**：`verdata.js` 必须在 `loader.js` 之前，`loader.js` 依赖 `window.verData`。
 3. `loader.js` 使用 `document.write` 输出整页，所以它必须作为解析期的同步脚本引入，不能加 `defer`/`async`，也不能改成动态插入。
 4. 版本之间未改动的产物哈希相同，`loader.js` 会对缺失字段做回溯补齐（先找更新版本，再找更旧版本，最后 `latest` 兜底）。数据文件里出现字段缺失是正常现象。
-5. 抓取失败的资源记录在 `unavailable.json`，`download.js` 会跳过它们；这些 URL 在 CDN 上确实 404，不是代码问题。
+5. 抓取失败的资源记录在 `unavailable.json`，`download.js` 会跳过它们；这些 URL 在 CDN 上确实 404，不是代码问题。目前记录的就是 **1.8.47 的一整套产物**（`jsMain` / `main-vendors` / `jsBase` / `cssBase`），意味着这一版没法做代码级比对；另外 `web/static/css/main.a641ecdf.css` 是 404 时被当成正常响应存下来的 OSS 报错 XML，别拿它当 CSS 用。
 6. 旧版本的 CSS/JS 是内容哈希文件名，**不要**给 CDN 地址加查询参数或改写路径，否则可能命中错误缓存。
 7. 静态资源走 `creation.bcmcdn.com`，本仓库的 `web/static/` 只是备份副本，页面本身不依赖它（备份用途）。
 8. 部署：Cloudflare Pages 执行 `cf-build.sh` 把 `web/` 内容提到根目录，因此站内路径都写相对路径（`./verdata.js`、`./editor.html`）。
@@ -229,6 +229,12 @@ diff -u .tmpdiff/tok_a.txt .tmpdiff/tok_b.txt | grep -c '^@@'
 1. **webpack 模块顺序/编号变化会让整段代码表现为「先删后加」**，一次能刷出几百行假新增（1.8.52 里就有一批 383 行的假新增，内容在上一版已存在）。看到大块新增**不要直接下结论**，回到两个文件里数关键字出现次数确认（例：`10005`、`markdownVersion` 在 1.8.51 为 0、1.8.52 为 1，才算真新增）。
 2. `P:t0` / `P:t1` / `case NN` 这类转译产物会随控制流微调而变，属于噪音，忽略即可。
 
+### 3.6 三条「一眼判据」（比读 diff 更快）
+
+1. **判空版本用逐字节比较**：体积完全相同、token 流 0 hunk 时，别再读 diff，直接比字节。1.8.41→1.8.42 全文件只差 9 个字节（模块 `4147` 的 `e.exports={i8:"1.8.41"}` → `"1.8.42"` + sourceMappingURL），一眼定性为「只改版本号重新打包」。
+2. **懒加载 chunk 也能从 CDN 取**：`https://creation.bcmcdn.com/neko/web/release/static/js/<id>.<hash>.chunk.js` 直接下。主包只改 `n.e()` 映射表、正文没动时，实质改动全在 chunk 里 —— 1.8.43→1.8.44 就是这种情况（chunk `6062` 只是压缩器把 `l`/`u`、`g`/`w` 对调）。
+3. **归档页的引用方式能判「抓取来源」**：`src="https://creation.bcmcdn.com/…"` + JS 动态插 CSS = 线上页面；`src="./static/…"` + `<link>` 直引 + 空的 retry `<script>` + `${PAD_ZOOM}` 未替换 = 离线包 / 构建前模板。1.8.47 是后者，且它 6 个哈希里有 4 个在 CDN 上 404（`unavailable.json` 已记录），连 `web/static/css/main.a641ecdf.css` 存的都是 OSS `NoSuchKey` 报错 XML（418 B，被当成正常响应存了）—— 这一版只能记「未发布 / 已回滚」，不要硬做结论。
+
 ### 4. 落到「模块 + 语义」
 
 结论必须回答四件事：**改了哪个模块、原来什么行为、现在什么行为、什么条件下不同**。示例（1.8.53→1.8.54）：
@@ -242,6 +248,23 @@ diff -u .tmpdiff/tok_a.txt .tmpdiff/tok_b.txt | grep -c '^@@'
 - 归档页的内联 `<script>` 别跳过：平台判定（`__IS_MOBILE__` / `__IS_PAD__` / `__PLATFORM_OVERRIDE__`）、`__PAD_ZOOM__`、`__IS_MINIPROGRAM__` 都在这里，业务包里大量引用这些全局量。包里的 `padZoom`、`isPad()`、UA 正则对不上时，先回头看归档页 diff。
 - 归档页会因为 prettier/压缩开关变化而整文件重排（1.8.52 起变成单行），此时 `diff achieves/*.html` 会显示「全文替换」，毫无信息量。正确做法是把那段内联脚本单独抽出来比：`python` 取 `if (typeof globalThis === 'undefined')` 到 `</script>` 之间，再按行 diff，通常只剩缩进差异。
 - 判断「只是重排/重命名」的证据：文件字节数完全相同但 md5 不同（base.js/base.css 这类），通常只是 webpack 模块号平移或 CSS 块顺序变化，无用户可见改动。
+
+## 在 bundle 里定位运行时对象（以 SDK 为例）
+
+需要「从控制台拿到某个单例」时（SDK、store、Bridge），按这个方法走，比满文件搜字符串快：
+
+1. **先找导出签名，再确认实例是不是同一处创建**。SDK 适配层的特征是
+   `n.d(t,{$:function(){return ct}})` + 模块内同时出现 `initToolConfig` / `tSDK` / `hasNativeMethod`，
+   模块末尾 `ct=new st`。1.8.52–1.8.55 都在 **模块 `56767`**（`main.<hash>.js`），导出名是 `$`：
+   `require(56767).$` 就是 SDK 单例，`.sdk` 是原生注入的原始 `tSDK`（`init()` 前为 `undefined`）。
+2. **别用 `.sdk` 判命中**：`init()` 没跑完时它永远是 `undefined`，扫描会全部落空。用 `typeof m.$.initToolConfig === "function"` 判。
+3. **扫描要「先读源码、后 require」**：`req.m[id]` 是模块工厂，`Function.prototype.toString` 能拿到源码，属性名不会被压缩，用它过滤再 `req(id)`，避免执行几千个无关模块的副作用。
+4. ⚠️ **`webpackChunkneko.push` 的第三个参数不是只有一个**。4 个 entry（`base` / `crc_libs` / `main-vendors` / `main`）各带一份 runtime，`push` 是链式的（`n.push=t.bind(null,n.push.bind(n))`，`t` 里先跑自己的回调、再调上一个 runtime），
+   所以 `let req; push(...,r=>req=r)` 最终拿到的是**最后执行的那个 runtime**（`base.js` 的 require），`req(56767)` 会直接抛错。
+   正确写法：`const reqs=[]; push(...,r=>reqs.push(r));` 再 `reqs.find(r=>r.m && "56767" in r.m)`。
+5. 注入时机：脚本必须晚于 `main.js`（归档页顺序是 `base → crc_libs → main-vendors → main`），否则 SDK 模块还没注册。
+
+细节与全量 API 见 `docs/sdk-mobile-1.8.55.md`。
 
 ## 校验清单
 
