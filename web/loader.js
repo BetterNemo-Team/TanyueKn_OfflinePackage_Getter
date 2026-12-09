@@ -25,6 +25,13 @@
     const ver = params.get("ver");
     const env = params.get("env") || DEFAULT_ENV;
 
+    /**
+     * 同源 API 代理：离线包的接口直连 *.codemao.cn 会被 CORS（以及上游的 Origin 拦截）打掉，
+     * 由 proxy-client.js 把 XHR / fetch 改写成 /__proxy/<host>/<path>，
+     * 再由 Pages Function（functions/__proxy/[[path]].js）代发。?proxy=0 可关闭。
+     */
+    const proxyScript = params.get("proxy") === "0" ? "" : '<script src="./proxy-client.js"></script>';
+
     /** 缺数据/版本不存在时的兜底页面 */
     function renderError(title, detail) {
         document.write(`<!doctype html>
@@ -254,6 +261,7 @@
         }
         </style>\`
         );</script>
+    ${proxyScript}
     <script defer="defer" src="${PUBLIC_PATH}/static/js/base.${jsBase}.js"></script>
     <script defer="defer" src="${PUBLIC_PATH}/static/js/crc_libs.${jsCrcLibs}.js"></script>
     <script defer="defer" src="${PUBLIC_PATH}/static/js/main-vendors.${jsVendors}.js"></script>

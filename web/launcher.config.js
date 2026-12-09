@@ -152,6 +152,21 @@ window.LAUNCHER_CONFIG = {
             label: "神策埋点日志",
             hint: "把埋点日志输出到 console，上报地址随环境变化",
         },
+        {
+            id: "noProxy",
+            param: "proxy",
+            value: "0",
+            group: "debug",
+            label: "关闭 API 代理",
+            hint: "直连 *.codemao.cn（会被 CORS / Origin 拦截，只用于对比排查）",
+        },
+        {
+            id: "forceProd",
+            param: "forceProd",
+            group: "debug",
+            label: "非生产请求走生产环境",
+            hint: "把 dev- / test- / staging- 前缀与 backend-dev、test-api 全部改写成生产域名；选了开发环境也能连通",
+        },
 
         /* ---------------- 只读与锁定 ---------------- */
         {

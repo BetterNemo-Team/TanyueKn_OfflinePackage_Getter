@@ -26,6 +26,10 @@ extract.js                 从 web/achieves/*.html 提取哈希 → 写入 web/v
 download.js                按 verdata.js 补齐缺失的静态资源到 web/static/
 unavailable.json           download.js 记录的 404 资源，避免重复请求
 cf-build.sh                Cloudflare Pages 构建脚本：mv ./web/* .（web 变成站点根目录）
+functions/                 Cloudflare Pages Functions（必须放在仓库根目录，不能进 web/）
+  _lib/proxy.js            代理内核：剥 Origin/Referer、Cookie 域转换、HTML 注入（下划线开头，不会有路由）
+  __proxy/[[path]].js      API 路由：/__proxy/<host>/<path>，白名单 *.codemao.cn
+  codemao_login.js         登录弹窗页路由：/codemao_login → shequ.codemao.cn/codemao_login（保留原始路径）
 .github/                   定时检查上游版本 → 自动归档页面 + 生成数据 + 提交 + 通知
 web/
   index.html               启动器主页（MDUI 3 风格）
@@ -35,6 +39,8 @@ web/
   vendor/mdui/             本地内置 mdui（CSS + global JS），不依赖外部 CDN
   verdata.js               ★版本数据唯一来源（自动生成，勿手改）
   loader.js                版本穿越核心：读 verdata.js，document.write 出完整 HTML
+  proxy-client.js          浏览器侧改写：把 *.codemao.cn 的 XHR/fetch 指向 /__proxy
+  _routes.json             只让 /__proxy/* 走 Function，其余静态资源直出
   editor.html              只做两件事：先加载 verdata.js，再加载 loader.js
   achieves/{version}.html  各版本归档页面（extract.js 的输入）
   static/                  已下载的构建产物（js/css/media）
@@ -42,7 +48,7 @@ web/
 docs/                     版本比对与调研文档（不是站点内容，不会被 cf-build.sh 发布）
 ```
 
-> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）。这几份可以直接当「查具体开关 / 查 SDK 用法」的手册用。
+> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）；`docs/api-proxy.md` 是 **API 同源代理** 的设计说明（为什么必须代理、路由格式、白名单、剥了哪些头、已知边界）。这几份可以直接当「查具体开关 / 查 SDK 用法 / 查代理行为」的手册用。
 
 ## 数据流
 
@@ -61,6 +67,26 @@ web/index.html + launcher.js          web/loader.js
 ```
 
 关键点：**`web/verdata.js` 是唯一版本数据源**。`loader.js` 里不再有内联数据，`download.js` 也从它读取。新增版本只改这一个文件（通过 `extract.js` 生成）。
+
+接口侧另有一条独立链路（和版本数据无关）：
+
+```
+旧版本前端 (pages.dev)
+        │ proxy-client.js 改写 XHR/fetch：https://api*.codemao.cn/x → /__proxy/api.codemao.cn/x
+        │                 改写登录 iframe：shequ.codemao.cn/codemao_login → /codemao_login（保留原始路径）
+        ▼
+functions/__proxy/[[path]].js + functions/codemao_login.js
+        │ 剥 Origin/Referer、Cookie 域转换、HTML 注入 proxy-client.js
+        ▼
+https://api.codemao.cn/x  /  https://shequ.codemao.cn/codemao_login
+        │
+        └─ 登录响应里的 auth.token 被 proxy-client.js 抓走 → localStorage["kn-editor-token"]
+           → 后续所有请求自动补 Authorization（Cookie 跨不了域，token 是唯一能跨的凭据）
+```
+
+因为上游接口的 CORS 是**按来源白名单**的（只认 `shequ` / `kn`），对 `pages.dev` 直接回
+`Invalid CORS request`，`api-creation` 甚至带 Origin 就 403；而编辑器鉴权靠 Cookie ——
+不代理的话编辑器除了静态资源什么都拿不到，登录也不可能生效。细节见 `docs/api-proxy.md`。
 
 ## 常用命令
 
@@ -87,15 +113,30 @@ cd web && python -m http.server 8123
 # http://127.0.0.1:8123/?ver=1.8.54&env=production
 ```
 
+本地跑 Pages + Functions（要验证 `/__proxy/*` 时必须用它，`python -m http.server` 没有 Function）：
+
+```bash
+# 在仓库根目录执行：静态资源指到 web/，functions/ 会被自动识别（不要跑 cf-build.sh，会把 web/* 摊到根目录）
+npx wrangler pages dev web --port 8788 --compatibility-date 2026-08-01
+curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的主机列表
+```
+
+- **目录参数不能省**，否则直接报 `Must specify a directory of static assets to serve, or a command to run, or a proxy port...`。
+- **必须带 `--compatibility-date`**：wrangler 不指定时取当天日期，而本地 workerd 二进制只支持到某个上限，会报 `This Worker requires compatibility date "2026-12-09", but the newest date supported by this server binary is "2026-08-11"`。填一个明显早于上限的日期（如 `2026-08-01`）即可。
+- 端口被占用时 wrangler 会抛 `ERR_IPC_CHANNEL_CLOSED` / `fatal error: all goroutines are asleep - deadlock`（不是代码错），换个端口重来。
+- Windows 上若 npm 缓存目录不可写（`EPERM ... node_cache`），加 `npm_config_cache=/tmp/npm-cache` 前缀。
+
 ## 启动器（web/index.html）
 
 - 技术栈：原生 JS + [mdui](https://www.mdui.org)（Material 3 Web Components），已内置在 `web/vendor/mdui/`。
   注意：mdui v3（M3 Expressive）截至当前**尚未发布到 npm**，仓库内置的是最新的 mdui 2.1.5（Material 3 / Material You 实现）。v3 发布后只需替换 `web/vendor/mdui/` 下的两个文件与 `index.html` 的引入路径。
 - 所有可选项（版本数据文件路径、入口页、环境列表、调试选项、主题、是否记住选择等）都在 `web/launcher.config.js`，**不要**把这些写死进 HTML/逻辑。
-- 调试选项是「URL 参数」的抽象，`loader.js` 不解析这些参数，原样交给离线包。三种类型（`kind`）：
+- 调试选项是「URL 参数」的抽象，`loader.js` 基本不解析这些参数，原样交给离线包。三种类型（`kind`）：
   - `switch`（默认）：勾选后写 `param=value`，`value` 缺省为 `1`；
   - `text`：输入框有内容才写 `param=值`（用于 `workId`、`previewUrl` 这类带值的参数）；
   - `select`：从 `options: [{ value, label }]` 里选一个。
+- **唯一被 `loader.js` 读的参数是 `proxy`**：`proxy=0` 时不插 `proxy-client.js`（即关掉 API 同源代理，同时登录态也一起失效，因为 token 抓不到）。对应「调试 → 关闭 API 代理」开关（`param: "proxy"`, `value: "0"`），排查「是不是代理把接口搞坏了」时用。
+- **`forceProd=1` 只被 `proxy-client.js` 读**（`loader.js` 不碰）：把 `dev-` / `test-` / `staging-` 前缀与 `backend-dev`、`test-api`、`backend-test` 全部改写成生产域名。**必须开**这个才能用「开发」环境 —— 那些 dev 域名从公网 DNS 都解析不了。对应「调试 → 非生产请求走生产环境」。
 - 选项按 `group` 归入 `debugGroups`，每组在页面上是一个可折叠的 `<details>`，有已开启项时自动展开；组头和「调试选项」标题右侧显示「已开 N / 总数」。
 - 显示条件 `when` **在启动器页自身的地址上判断**（不是启动链接）：`when.environments`（当前环境需在数组内）、`when.query`（启动器地址上需存在的参数，`null` 表示「存在即可」）。`option.when` 缺省时套用 `debugOptionsDefaultWhen`，**当前是空对象 = 不限制环境**。
   依据：bundle 里除 `blockJsonMatchDebug`（`__IS_PC__ && ib() && "1"===param`，`ib()` 即 dev/test 环境）以外，这些参数读取处**没有环境判断**，生产环境同样生效（`show_sensors_log` 只是把上报地址切到 default 项目）。所以只有两项带条件：`blockJsonMatchDebug`（development + `?blockJsonMatchDebug=1`）、`kn-sdk-debug`（启动器地址带该参数，面板才出现）。
@@ -125,6 +166,17 @@ cd web && python -m http.server 8123
 11. 工作流的「页面是否可信」判定有两条，任一命中就在 Issue 顶部写「未能获取到编辑器页面，请手动更新」：①下载失败 / 非 200 / <1024 字节 / 页面里没有 `creation.bcmcdn.com` 或带哈希的产物引用；②与上一版归档页 **sha256 相同或产物签名（`static/{js,css}/名字.hash.ext` 排序后的集合）相同**。用签名兜底是因为历史上有些归档页是浏览器另存（体积不同），只比 sha256 会漏判。
 12. 自动流程拿不到页面时**仍然推进 `last_version.txt` 并照常提交**（能归档的就归档），目的是避免同一个版本每 6 小时反复开 Issue。代价是：如果只是 CDN 临时抖动，这一版不会被自动重试，需要照 Issue 里的手动步骤补。
 13. **改工作流时别用 heredoc 写多行文本**：`run: |` 是 YAML 块标量，heredoc 结束符 `EOF` 必须出现在「去缩进后的第 0 列」，在 YAML 里就得写到和脚本同级的 10 空格缩进，稍不留神就整段解析失败。Issue/钉钉正文统一用 `printf` 逐行拼装（`{ printf ...; } > issue_body.md`），改文案时也不会碰到这类坑。
+14. **`functions/` 必须在仓库根目录，不能放进 `web/`**。`cf-build.sh` 只 `mv ./web/* .`，Functions 目录是 Pages 构建时在**项目根**找的；放进 `web/` 会被当成静态文件搬走，路由直接 404。相反 `_routes.json` 必须在 `web/`（构建输出根），因为它要跟静态资源一起发布。
+15. **代理必须剥掉 `Origin`（和 `Referer`）**：`api-creation.codemao.cn` 带 `Origin` 头时返回 **403**，不带是 200。以为「代理只要加个 ACAO 响应头」就会一直 403，别在这上面浪费时间。
+16. **代理响应不能透传 `Content-Encoding` / `Content-Length`**：Workers 的 `fetch` 已经把 body 解压了，原样带回这两个头会让浏览器按 gzip 长度解析一段明文，表现为「接口 200 但 JSON 解析失败」。同时 `Set-Cookie` 也要丢（跨站 Cookie 落不到 pages.dev 上）。
+17. **客户端只改 XHR / fetch，不改标签加载**：离线包所有接口都走 axios（浏览器里即 `XMLHttpRequest`），所以 `proxy-client.js` 挂 `XMLHttpRequest.prototype.open` + `window.fetch` 就够了。CDN（`creation.bcmcdn.com`、`creation.codemao.cn`、`static.codemao.cn`）和七牛（`up.qbox.me`）本身带 CORS 头，**不要**顺手也代理掉，白白多一跳还可能撞上传体积上限。`wss://` 也不改写（跨域 WebSocket 本来不吃 CORS）。
+18. **`proxy-client.js` 必须在 app 脚本之前同步执行**：`loader.js` 把 `<script src="./proxy-client.js">` 插在 `<head>` 里、`defer` 脚本之前。改成 `defer`/`async` 或挪到 body 末尾，首屏那批请求就已经裸奔出去了。
+19. **登录页不能挂在 `/__proxy/<host>/` 下**。登录页是社区 SPA，路由匹配 `location.pathname`；前缀一变就渲染「404 这个页面找不到啦」（实测过）。必须走 `/codemao_login` 这条**保留原始路径**的路由，主机由 `functions/codemao_login.js` 写死。
+20. **登录态只能靠 token，不可能靠 Cookie**。跨域 iframe 里的 `.codemao.cn` Cookie 传不到 `pages.dev`，而 iframe 的 `postMessage` 只回 `{nickname, userId, avatar, authType, source}` —— **不带 token**（社区包 `codemao_login` 路由的 `sendPasswordLoginSuccess`）。所以 `proxy-client.js` 从登录响应里抓 `data.auth.token`，再给后续请求补 `Authorization`。微信/QQ 三方登录会 `window.open` 到 codemao 域名，跨域拿不到 token，**走不通**。
+21. **`dev-shequ` / `test-shequ` 从公网不可达**（DNS 都解析不了），登录页永远指生产 `shequ.codemao.cn`；离线包的 `env` 参数只透传、不参与选主机。别按 env 去拼主机，会得到 502。
+22. **代理 HTML 时必须丢掉上游的 `Content-Security-Policy` 和 `X-Frame-Options`**：前者可能拦掉我们注入的脚本，后者会让登录页拒绝被本站 iframe 嵌。另外 HTML 必须注入 `proxy-client.js`，否则登录页自己的请求仍会撞 CORS。
+23. **排查登录态**：控制台 `window.__knProxy.getToken()` 看有没有抓到 token；`localStorage.removeItem('kn-editor-token')` 清掉重来；`?proxy=0` 整体关代理（关掉后登录必然失效，因为 token 抓不到）。
+24. **`forceProd` 只覆盖被代理的 http(s) 请求**：WebSocket（`wss://dev-socketcv…`）、CDN（`dev-cdn-common` / `dev-static`，本来就在 `SKIP_HOSTS` 里）照旧直连；`/codemao_login` 也永远指生产。所以开了它等于「dev 的行为 + 生产的数据」：登录拿到的 token 是生产的，拿它打 dev 接口无效。映射表见 `docs/api-proxy.md`。
 
 ## 比对两个版本的更新内容
 

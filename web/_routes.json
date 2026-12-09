@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/__proxy/*", "/codemao_login", "/codemao_login/*"],
+  "exclude": []
+}
