@@ -177,6 +177,7 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
 22. **代理 HTML 时必须丢掉上游的 `Content-Security-Policy` 和 `X-Frame-Options`**：前者可能拦掉我们注入的脚本，后者会让登录页拒绝被本站 iframe 嵌。另外 HTML 必须注入 `proxy-client.js`，否则登录页自己的请求仍会撞 CORS。
 23. **排查登录态**：控制台 `window.__knProxy.getToken()` 看有没有抓到 token；`localStorage.removeItem('kn-editor-token')` 清掉重来；`?proxy=0` 整体关代理（关掉后登录必然失效，因为 token 抓不到）。
 24. **`forceProd` 只覆盖被代理的 http(s) 请求**：WebSocket（`wss://dev-socketcv…`）、CDN（`dev-cdn-common` / `dev-static`，本来就在 `SKIP_HOSTS` 里）照旧直连；`/codemao_login` 也永远指生产。所以开了它等于「dev 的行为 + 生产的数据」：登录拿到的 token 是生产的，拿它打 dev 接口无效。映射表见 `docs/api-proxy.md`。
+25. **代理链路比直连慢一个数量级，所以要把超时抬高**：同一接口直连 0.36s、走代理 5.8s（Worker 到国内源）。离线包 axios 写死 `timeout: 20000`，登录验票这种接口会直接 `ECONNABORTED: timeout of 20000 ms exceeded`。`proxy-client.js` 因此在 `XMLHttpRequest.prototype.timeout` 的 setter 上把**已代理请求**的超时下限抬到 60s（不代理的、已更大的、0 值都不动），并对 >5s 的代理请求打 `[kn-proxy] 慢请求` 日志。Worker 侧仍是 30s，超时返回带 `target` 的 504。改这段时别把 0 值（不超时）当成「小于下限」处理。
 
 ## 比对两个版本的更新内容
 

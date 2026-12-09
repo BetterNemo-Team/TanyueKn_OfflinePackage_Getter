@@ -198,6 +198,11 @@
 
     /* ------------------------------ XHR ------------------------------ */
 
+    /** 被代理的请求最少给这么长的超时（毫秒） */
+    var PROXIED_MIN_TIMEOUT = 60000;
+    /** 超过这个时长就打一条慢请求日志，方便定位是哪一跳慢 */
+    var SLOW_MS = 5000;
+
     var XHR = window.XMLHttpRequest;
     if (XHR && XHR.prototype) {
         var nativeOpen = XHR.prototype.open;
@@ -227,6 +232,32 @@
             };
         }
 
+        /**
+         * 放宽被代理请求的超时。
+         *
+         * 离线包的 axios 统一写死 20s；而请求要绕一圈 Worker 再到国内源
+         * （实测同一接口：直连 0.36s，走代理 5.8s，波动更大），登录验票那种
+         * 本身就要几秒的接口很容易顶到 20s 被 axios 自己 abort
+         * （"ECONNABORTED: timeout of 20000 ms exceeded"）。
+         * 这里只在「真正走了代理」的请求上抬高下限，不代理的原样保留。
+         */
+        var timeoutDesc = Object.getOwnPropertyDescriptor(XHR.prototype, "timeout");
+        if (timeoutDesc && timeoutDesc.set && timeoutDesc.get) {
+            Object.defineProperty(XHR.prototype, "timeout", {
+                configurable: true,
+                enumerable: timeoutDesc.enumerable,
+                get: timeoutDesc.get,
+                set: function (value) {
+                    var proxied = this.__knUrl && String(this.__knUrl).indexOf(PREFIX) === 0;
+                    var number = Number(value);
+                    if (proxied && number > 0 && number < PROXIED_MIN_TIMEOUT) {
+                        return timeoutDesc.set.call(this, PROXIED_MIN_TIMEOUT);
+                    }
+                    return timeoutDesc.set.call(this, value);
+                },
+            });
+        }
+
         XHR.prototype.send = function () {
             var self = this;
             try {
@@ -236,6 +267,26 @@
             } catch (err) {
                 /* ignore */
             }
+
+            var started = Date.now();
+            var report = function (outcome) {
+                var cost = Date.now() - started;
+                if (cost >= SLOW_MS) {
+                    console.warn("[kn-proxy] 慢请求 " + cost + "ms (" + outcome + ") " + self.__knUrl);
+                }
+            };
+            if (this.__knUrl && String(this.__knUrl).indexOf(PREFIX) === 0) {
+                this.addEventListener("load", function () {
+                    report("status " + self.status);
+                });
+                this.addEventListener("error", function () {
+                    report("network error");
+                });
+                this.addEventListener("timeout", function () {
+                    report("timeout");
+                });
+            }
+
             if (isLoginUrl(this.__knUrl)) {
                 this.addEventListener("load", function () {
                     try {

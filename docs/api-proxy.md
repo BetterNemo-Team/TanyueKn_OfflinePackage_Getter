@@ -153,6 +153,26 @@ Cookie 跨不跨域就不重要了。链路：
 由此带来的语义：登录拿到的 token 是**生产环境**的，拿去打 dev 接口会无效（如果哪天真能连通）。
 排查跨环境问题时把这个开关关掉再看。
 
+### 为什么被代理的请求有更长的超时
+
+离线包的 axios 统一写死 `timeout: 20000`。但请求要绕一圈 Worker 再到国内源，实测同一接口
+（`POST /tiger/v3/web/accounts/login/security`）：
+
+| 走法 | 耗时 |
+| --- | --- |
+| 直连 `api.codemao.cn` | 0.36 s |
+| 经 `tykn.pages.dev/__proxy/...` | 5.8 s |
+
+登录验票本身还要几秒，叠加跨洋往返很容易顶到 20 s 被 axios 自己 abort
+（`ECONNABORTED: timeout of 20000 ms exceeded`，前端只看到「登录失败」）。
+
+所以 `proxy-client.js` 在 `XMLHttpRequest.prototype.timeout` 的 setter 上做了一件事：
+**真正走了代理的请求，超时下限抬到 60 s**；不代理的请求、以及本来就设得更大或为 0 的一律原样。
+Worker 侧仍是 30 s 上限（超过会返回带 `target` 的 504 JSON，比前端那句裸 timeout 更容易定位）。
+
+同时会给超过 5 s 的代理请求打一条 `[kn-proxy] 慢请求 12345ms (status 200) /__proxy/...`，
+排查「到底哪一跳慢」时看这条日志最快。
+
 ## 已知边界
 
 - **登录必须有真实账号**：token 是从登录响应里抓的，脚本自己造不出来；冒烟只能验证到「请求正确到达上游」。
