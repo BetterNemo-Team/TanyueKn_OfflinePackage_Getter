@@ -45,10 +45,11 @@ web/
   achieves/{version}.html  各版本归档页面（extract.js 的输入）
   static/                  已下载的构建产物（js/css/media）
   icon.ico loading.gif images/ ...
-docs/                     版本比对与调研文档（不是站点内容，不会被 cf-build.sh 发布）
+docs/                     版本比对与调研文档 + 比对脚本（不是站点内容，不会被 cf-build.sh 发布）
+  tools/                  可复用的比包脚本（zh_diff / split_modules / locate_string / token_diff）
 ```
 
-> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）；`docs/api-proxy.md` 是 **API 同源代理** 的设计说明（为什么必须代理、路由格式、白名单、剥了哪些头、已知边界）。这几份可以直接当「查具体开关 / 查 SDK 用法 / 查代理行为」的手册用。
+> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/versions-1.8.57.md` 是单版本总结（**网页端关键词识别**：本地 onnx 模型 / 后端 WebSocket 双引擎、共享麦克风采音、56 组拼音词表；另含版本更新公告服务端化。附录里沉淀了「模块 id 可能写成 `48e3`」「模块 id 会被复用」「用 Jaccard 相似度配对重编号模块」三条方法）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）；`docs/api-proxy.md` 是 **API 同源代理** 的设计说明（为什么必须代理、路由格式、白名单、剥了哪些头、已知边界）。这几份可以直接当「查具体开关 / 查 SDK 用法 / 查代理行为」的手册用。
 
 ## 数据流
 
@@ -325,6 +326,23 @@ for m,b in sorted(O.items(),key=lambda kv:-len(kv[1])):
 ```
 
 判读规则：**体积差只有 1–30 B 的未配对模块基本都是「引用了被重编号的模块」**（`60501` 和 `13825` 都是 5 位，长度还不变，只能靠内容识别）；只有体积差几十 B 以上、或含新增函数/新增状态的模块才需要细读。1.8.56 用这招把 476→478 个模块缩到 13 个真正改动的（其中 2 个是新增模块）。
+
+⚠️ **切包正则必须允许「科学计数法 id」**：webpack 会把 `48000` 写成 `48e3`、`1000` 写成 `1e3`。正则只写 `\d+` 时这些 id 不算边界，**它的整段内容会被并进前一个模块**，表现为「前一个模块凭空长了一两 KB」。1.8.57 初版脚本就因此把 `48e3`（弹窗集合，+1.7 KB）的改动误记到前面那个「压缩图片」小函数上。正确写法：`[,{](\d{1,7}(?:e\d{1,3})?):function\(\s*e\s*,\s*t\s*,\s*n\s*\)\{`（`48e3` 归一成 `48000`）。
+
+⚠️ **模块 id 会被复用，不能按「同 id 体积变化」判改动**。1.8.57 里 `86322` 从 8557 B 掉到 281 B，看着像模块被砍，实际是旧内容搬去了 `868`，而 `86322` 被一个全新的小模块占用了。判据：同 id 体积变化超过 50% 且新模块很小 → 先去「只在某个包出现的 id」列表里找体积相近的项。
+
+**重编号 + 复用同时发生时用「内容相似度」配对，不要用体积**：对每个模块取「属性名 + 字符串字面量」多重集，算 Jaccard；先按正文完全相同配对，剩下的贪心取相似度 > 0.5 的，未配对的才算真新增。1.8.57 的 `32764 → 87020`（1.7 MB）体积只差 4 KB，Jaccard 相似度 0.95，能可靠配上。
+
+**新增的懒加载 chunk 可以直接从 CDN 取**，不必等本地归档：chunk 文件名映射表在 `main.*.js` 里（`static/js/` + 名字/编号 + `.` + hash + `.chunk.js`），URL 形如 `https://creation.bcmcdn.com/neko/web/release/static/js/8319.64ac55ba.chunk.js`。判断「是新 chunk 还是老 chunk 改哈希」时用这一招，比读 diff 快得多（1.8.57 的 `8319` 就是这么确认的：219 KB，`LocalKeywordWorkerClient`）。
+
+现成脚本在 `docs/tools/`（不会被 `cf-build.sh` 发布），两个文件路径做参数，后续版本直接复用：
+
+```bash
+python docs/tools/zh_diff.py OLD.js NEW.js            # 中文字面量差集（判断有没有新文案）
+python docs/tools/split_modules.py OLD.js NEW.js      # 切包 + 相似度配对 + 真新增清单
+python docs/tools/locate_string.py BUNDLE.js "文案"    # 反查文案落在哪个模块
+python docs/tools/token_diff.py OLD.js NEW.js 18941:18941 32764:87020   # 单个模块对差集（支持跨 id）
+```
 
 配套两条：
 
