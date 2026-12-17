@@ -154,6 +154,11 @@ jobs:
             sha256sum "$1" | cut -d' ' -f1 | tr -d '\\'
           }
 
+          # 判断某版本是否已在提前归档记号里（忽略 CRLF）
+          version_marked() {
+            [ -f "$AHEAD_FILE" ] && tr -d '\r' < "$AHEAD_FILE" | grep -qxF "$1"
+          }
+
           SAME=false
           AHEAD=false
           PREFETCHED=false
@@ -166,7 +171,7 @@ jobs:
           if [ "$IS_UPDATE" = "true" ]; then
             # 先检查该版本是否曾被提前归档（有记号且归档页存在）：
             # 若有，与提前归档页对比，一致就是「API 追上」，不要误判成页面未更新
-            if [ -f "$AHEAD_FILE" ] && grep -qxF "$NEW_VERSION" "$AHEAD_FILE" && [ -f "$NEW_FILE" ]; then
+            if version_marked "$NEW_VERSION" && [ -f "$NEW_FILE" ]; then
               PRE_HASH=$(sha "$NEW_FILE")
               NEW_HASH=$(sha "$TMP")
               PRE_SIG=$(sig "$NEW_FILE")
@@ -289,7 +294,7 @@ jobs:
                   echo "已提前归档 ${TARGET_FILE}（$(wc -c < "$TARGET_FILE" | tr -d ' ') 字节）"
                   if [ "$EDITOR_VERSION" != "$NEW_VERSION" ]; then
                     touch "$AHEAD_FILE"
-                    if grep -qxF "$EDITOR_VERSION" "$AHEAD_FILE"; then
+                    if version_marked "$EDITOR_VERSION"; then
                       echo "提前归档标记已存在：${EDITOR_VERSION}"
                     else
                       printf '%s\n' "$EDITOR_VERSION" >> "$AHEAD_FILE"
@@ -348,7 +353,7 @@ jobs:
             printf '%s\n' "$NEW_VERSION" > "$VERSION_FILE"
             # API 追上此前的提前归档版本：清除提前归档记号
             if [ "$PREFETCHED" = "true" ] && [ -f "$AHEAD_FILE" ]; then
-              grep -vxF "$NEW_VERSION" "$AHEAD_FILE" > "${AHEAD_FILE}.tmp" || true
+              tr -d '\r' < "$AHEAD_FILE" | grep -vxF "$NEW_VERSION" > "${AHEAD_FILE}.tmp" || true
               mv "${AHEAD_FILE}.tmp" "$AHEAD_FILE"
               echo "已清除提前归档标记：${NEW_VERSION}"
             fi
