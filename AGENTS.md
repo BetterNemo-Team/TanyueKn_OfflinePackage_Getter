@@ -17,7 +17,7 @@
 
 - 上游接口：`https://api-creation.codemao.cn/common/config/offline-package-search?project_name=tanyue_kn&env=production`
 - 资源 CDN 根：`https://creation.bcmcdn.com/neko/web/release`（`web/loader.js` 中的 `PUBLIC_PATH` 常量）
-- GitHub Action 每 6 小时检查一次更新（`.github/workflows/check-offline-update.yml`）：**每次都会下载 `https://kn.codemao.cn/editor` 校验**。API 版本变化时归档到 `web/achieves/{version}.html`，接着跑 `node extract.js` + `node download.js` 并提交仓库，最后开 Issue + 发钉钉通知（Issue 正文「改动文件」列出 extract.js 对比出的版本改动文件）；API 版本未变化但编辑器页面与最新归档页不同时，从更新后的编辑器主包提取内嵌版本号，**按该版本号提前归档，并跑 extract.js + download.js 提交仓库**，同时把版本写入 `.github/ahead_versions.txt` 记号；Issue 标题带页面 sha256 前缀，已有相同未关闭 Issue 时不重复开。之后 API 更新到该版本时，凭记号识别为「API 已追上提前归档」，不再误判为页面未更新，随后清除记号并正常推进 `last_version.txt`。抓不到页面（或抓到的和上一版一模一样）时照常提交已拿到的内容，只在 Issue 里标「未能获取到编辑器页面，请手动更新」。
+- GitHub Action 每 6 小时检查一次更新（`.github/workflows/check-offline-update.yml`）：**每次都会下载 `https://kn.codemao.cn/editor` 校验**。API 版本变化时归档到 `web/achieves/{version}.html`，接着跑 `node extract.js` + `node download.js` 并提交仓库，最后开 Issue + 发钉钉通知 + 推送 QQ 群消息（QQ 机器人 API v2 主动消息，需配置 Secrets `QQ_BOT_APPID` / `QQ_BOT_SECRET` / `QQ_GROUP_OPENID`，缺任一则跳过）；Issue 正文「改动文件」列出 extract.js 对比出的版本改动文件；API 版本未变化但编辑器页面与最新归档页不同时，从更新后的编辑器主包提取内嵌版本号，**按该版本号提前归档，并跑 extract.js + download.js 提交仓库**，同时把版本写入 `.github/ahead_versions.txt` 记号；Issue 标题带页面 sha256 前缀，已有相同未关闭 Issue 时不重复开。之后 API 更新到该版本时，凭记号识别为「API 已追上提前归档」，不再误判为页面未更新，随后清除记号并正常推进 `last_version.txt`。抓不到页面（或抓到的和上一版一模一样）时照常提交已拿到的内容，只在 Issue 里标「未能获取到编辑器页面，请手动更新」。
 
 ## 目录结构
 
@@ -180,6 +180,12 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
 24. **`forceProd` 只覆盖被代理的 http(s) 请求**：WebSocket（`wss://dev-socketcv…`）、CDN（`dev-cdn-common` / `dev-static`，本来就在 `SKIP_HOSTS` 里）照旧直连；`/codemao_login` 也永远指生产。所以开了它等于「dev 的行为 + 生产的数据」：登录拿到的 token 是生产的，拿它打 dev 接口无效。映射表见 `docs/api-proxy.md`。
 25. **代理链路比直连慢一个数量级，所以要把超时抬高**：同一接口直连 0.36s、走代理 5.8s（Worker 到国内源）。离线包 axios 写死 `timeout: 20000`，登录验票这种接口会直接 `ECONNABORTED: timeout of 20000 ms exceeded`。`proxy-client.js` 因此在 `XMLHttpRequest.prototype.timeout` 的 setter 上把**已代理请求**的超时下限抬到 60s（不代理的、已更大的、0 值都不动），并对 >5s 的代理请求打 `[kn-proxy] 慢请求` 日志。Worker 侧仍是 30s，超时返回带 `target` 的 504。改这段时别把 0 值（不超时）当成「小于下限」处理。
 26. **工作流每次都下载编辑器页面**（不再只在 API 版本变化时下载）：API 未变化时与最新归档页比 sha256 + 产物签名，不同就判定「API 数据未更新、编辑器已更新」。此时下载更新后编辑器主包（从页面里的 `/static/js/main.<hash>.js` 取 URL），用 `exports={i|i8:"1.x.y"}` 提取内嵌版本号（与 BetterNemo `knpro.js` 的 `readVersion` 读 `exports.i / exports.i8` 一致），按该版本号提前归档到 `web/achieves/<editorVersion>.html`、跑 extract/download 并提交，同时把版本写入 `.github/ahead_versions.txt`（每行一个，首行是注释），最后开 Issue 告警。提取版本号失败时不归档、只告警。提前归档后后续定时任务用「最新归档页」作基线，页面一致就不会重复触发。等 API 更新到该版本时，sanity 先查 `ahead_versions.txt` 记号并与此前提前归档页比对：一致则标记 `prefetched=true`，不判 SAME、不报「页面未更新」，commit 时正常推进 `last_version.txt` 并从记号文件移除该版本。按 extract.js 的 6 个产物字段（`main.js` / `main-vendors.js` / `base.js` / `crc_libs.js` / `main.css` / `base.css`）对比新旧页面，得出 `ahead_changes.txt` 同格式改动文件清单。提前归档告警靠 Issue 标题里的 sha256 前缀去重（`gh issue list --json title` 比对未关闭 Issue）。Issue 正文的「📝 改动文件」段就是 extract.js `--report changes.txt` 里的 `<version> 更新文件：...` 那行（正常更新路径），不是 git 提交的文件列表。
+27. **QQ 群推送（`推送 QQ 群消息` 步骤）走 QQ 机器人开放平台 API v2 的主动消息**：
+    - 取凭证 `POST https://api.bot.qq.com/app/getAppAccessToken`（body：`appId` + `clientSecret`，即机器人的 AppID / AppSecret，字段名不是 appSecret），响应 `access_token` 有效期 7200s；调接口时 Header 是 `Authorization: QQBot {access_token}`（不是 `Bot xxx`）。每次运行现取即可。
+    - 发群消息 `POST https://api.bot.qq.com/v2/groups/{group_openid}/messages`，**不带 `msg_id` 就是主动消息**（带 msg_id 是 60 分钟内的被动回复，会过期）；显式传 `msg_type: 0` 走纯文本，**不要默认用 `msg_type: 2` Markdown**——没申请模板权限会报 304036 / 40034127，且 Markdown 参数不能含换行、不能带 URL。
+    - 成功响应是 `{id, timestamp}`，失败是 `{err_code, message, trace_id}`（可能 HTTP 200 但 err_code≠0），判断成功要同时看 HTTP 200、`err_code == 0`、且存在 `.id`。常见错误：40034100 主动消息超频控、40034105 无权限/群设置关了「允许主动发送」、40034101/40054003 机器人不在群里、40054010 不允许发 URL。
+    - 主动消息频控：每群每天最多 1000 条、每分钟 20 条（本项目 6 小时一次，远低于限额）；用户可在客户端关闭「允许主动发送」，关了会 40034105。群消息的 `group_openid` 每个机器人不同、且没有查询群的接口，只能从事件拿：`node docs/tools/qq_group_openid.mjs`（需本机 Node ≥ 22，读 `QQ_BOT_APPID` / `QQ_BOT_SECRET`，连网关后到目标群 @机器人 发一句话即打印并退出），或从 `GROUP_AT_MESSAGE_CREATE` / `GROUP_ADD_ROBOT` 事件体的 `d.group_openid` 取。
+    - 三个 Secret `QQ_BOT_APPID` / `QQ_BOT_SECRET` / `QQ_GROUP_OPENID` 缺任一或发送失败只打 `::warning::` 并退出 0，不让归档任务变红，也不会阻塞后面的 Issue 创建。
 
 ## 比对两个版本的更新内容
 
@@ -344,6 +350,8 @@ python docs/tools/split_modules.py OLD.js NEW.js      # 切包 + 相似度配对
 python docs/tools/locate_string.py BUNDLE.js "文案"    # 反查文案落在哪个模块
 python docs/tools/token_diff.py OLD.js NEW.js 18941:18941 32764:87020   # 单个模块对差集（支持跨 id）
 ```
+
+另有一个与比包无关的小工具：`node docs/tools/qq_group_openid.mjs` 用来取 QQ 群的 `group_openid`（见「修改约定与坑」第 27 条）。
 
 配套两条：
 

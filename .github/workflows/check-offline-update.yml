@@ -11,7 +11,8 @@ name: 检查离线包更新
 #      按该版本号提前归档、跑 extract/download 并提交，同时把版本记入 .github/ahead_versions.txt；
 #      并开 Issue 警告「API 数据未更新」（同一页面变化只开一次 Issue，标题带页面 sha256 前缀去重）
 #   7. 之后 API 更新到该版本时，凭 ahead_versions.txt 记号识别为「已提前归档」，清除记号并正常推进版本
-#   8. 开 Issue（正文「改动文件」列出 extract.js 对比出的版本改动文件）+ 发钉钉
+#   8. 开 Issue（正文「改动文件」列出 extract.js 对比出的版本改动文件）+ 发钉钉 + 推送 QQ 群消息（机器人主动消息）
+#      QQ 群推送需要仓库 Secrets：QQ_BOT_APPID / QQ_BOT_SECRET / QQ_GROUP_OPENID，缺任一则跳过（见「推送 QQ 群消息」步骤）
 #
 # 拿不到编辑器页面时，仍会推进 last_version.txt（避免每 6 小时重复开同一个 Issue），
 # 并在 Issue / 钉钉正文顶部标注「未能获取到编辑器页面，请手动更新」。
@@ -677,6 +678,108 @@ jobs:
             -H "Content-Type: application/json" \
             -d @payload.json
           echo "钉钉通知已发送。"
+
+      # ---- QQ 群聊推送（QQ 机器人开放平台 API v2）----
+      # 鉴权：POST https://api.bot.qq.com/app/getAppAccessToken（appId + clientSecret）→ access_token
+      # 发群消息：POST https://api.bot.qq.com/v2/groups/{group_openid}/messages，Header: Authorization: QQBot {access_token}
+      # 不带 msg_id 即为「主动消息」（机器人主动推送）；默认用纯文本 msg_type=0，不依赖 Markdown 模板权限。
+      # 所需 Secrets：
+      #   QQ_BOT_APPID     QQ 开放平台机器人 AppID
+      #   QQ_BOT_SECRET    QQ 开放平台机器人 AppSecret（clientSecret）
+      #   QQ_GROUP_OPENID  目标群的 group_openid（不同机器人拿到的值不同，需从群事件里取，见 AGENTS.md）
+      # 未配置任一 Secret 时只打 warning 并跳过，不影响归档主流程；发送失败也只打 warning，不让任务变红。
+      - name: 推送 QQ 群消息
+        if: steps.compare.outputs.update == 'true' || (steps.sanity.outputs.ahead == 'true' && steps.dup.outputs.duplicate != 'true')
+        env:
+          QQ_BOT_APPID: ${{ secrets.QQ_BOT_APPID }}
+          QQ_BOT_SECRET: ${{ secrets.QQ_BOT_SECRET }}
+          QQ_GROUP_OPENID: ${{ secrets.QQ_GROUP_OPENID }}
+          NEW_VERSION: ${{ steps.fetch.outputs.version }}
+          IS_UPDATE: ${{ steps.compare.outputs.update }}
+          HTML_OK: ${{ steps.editor.outputs.html_ok }}
+          PREFETCHED: ${{ steps.sanity.outputs.prefetched }}
+          EDITOR_VERSION: ${{ steps.sanity.outputs.editor_version }}
+        run: |
+          set -uo pipefail
+
+          if [ -z "${QQ_BOT_APPID:-}" ] || [ -z "${QQ_BOT_SECRET:-}" ] || [ -z "${QQ_GROUP_OPENID:-}" ]; then
+            echo "::warning::未配置 QQ 群推送所需的 Secrets（QQ_BOT_APPID / QQ_BOT_SECRET / QQ_GROUP_OPENID），跳过 QQ 群推送"
+            exit 0
+          fi
+
+          PROJECT_NAME=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.project_name // "tanyue_kn"')
+          ENV_NAME=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.env // "production"')
+          ENV_TAG=$(echo "$API_RESPONSE" | jq -r '.tanyue_kn.env_tag // ""')
+
+          # ---- 改动文件（与 Issue 正文同源）----
+          CHANGE_FILES=""
+          if [ "$IS_UPDATE" = "true" ]; then
+            if [ "$HTML_OK" = "true" ] && [ -f changes.txt ]; then
+              FOUND=$(grep -m1 -E "^${NEW_VERSION} 更新文件：" changes.txt || true)
+              if [ -n "$FOUND" ]; then
+                CHANGE_FILES="${FOUND#*：}"
+              fi
+            fi
+          elif [ -f ahead_changes.txt ]; then
+            CHANGE_FILES=$(tr -d '\r\n' < ahead_changes.txt)
+          fi
+          if [ -z "$CHANGE_FILES" ]; then
+            CHANGE_FILES="（无）"
+          fi
+
+          # ---- 组装纯文本消息（msg_type=0）----
+          {
+            if [ "$IS_UPDATE" = "true" ]; then
+              printf '【探月KN离线包更新】v%s\n' "$NEW_VERSION"
+            else
+              printf '【探月KN离线包·编辑器先行更新】API 仍为 %s，编辑器已更新至 %s\n' "$NEW_VERSION" "${EDITOR_VERSION:-未知}"
+            fi
+            if [ "${PREFETCHED:-false}" = "true" ]; then
+              printf 'ℹ️ API 已追上此前提前归档的版本（内容一致），已推进版本号并清除提前归档记号。\n'
+            fi
+            if [ "${WARN:-false}" = "true" ]; then
+              printf '⚠️ %s\n%s\n' "${WARN_TITLE:-未能获取到编辑器页面，请手动更新}" "${WARN_REASON:-}"
+            fi
+            printf '项目：%s\n' "$PROJECT_NAME"
+            printf '环境：%s（%s）\n' "$ENV_NAME" "${ENV_TAG:-无}"
+            printf '版本号：%s\n' "$NEW_VERSION"
+            printf '发布日期：%s\n' "${DATE:-未知}"
+            printf '改动文件：%s\n' "$CHANGE_FILES"
+            printf '检测时间：%s\n' "${NOW:-未知}"
+            printf '详情：https://github.com/%s/issues\n' "$GITHUB_REPOSITORY"
+          } > qq_message.txt
+
+          echo "QQ 群通知内容："
+          cat qq_message.txt
+
+          # ---- 1. 获取 access_token（有效期 7200s，每次运行现取即可）----
+          TOKEN_PAYLOAD=$(jq -n --arg id "$QQ_BOT_APPID" --arg secret "$QQ_BOT_SECRET" '{appId: $id, clientSecret: $secret}')
+          TOKEN_RESP=$(curl -sS --max-time 30 -X POST "https://api.bot.qq.com/app/getAppAccessToken" \
+            -H "Content-Type: application/json" \
+            -d "$TOKEN_PAYLOAD" 2>&1 || true)
+          ACCESS_TOKEN=$(printf '%s' "$TOKEN_RESP" | jq -r '.access_token // empty' 2>/dev/null || true)
+          if [ -z "$ACCESS_TOKEN" ]; then
+            echo "::warning::获取 QQ 机器人 access_token 失败（请检查 QQ_BOT_APPID / QQ_BOT_SECRET）：${TOKEN_RESP}"
+            exit 0
+          fi
+
+          # ---- 2. 发送群消息（不带 msg_id = 主动消息）----
+          jq -n --rawfile c qq_message.txt '{msg_type: 0, content: ($c | rtrimstr("\n"))}' > qq_payload.json
+          HTTP_CODE=$(curl -sS --max-time 30 -o qq_resp.json -w '%{http_code}' -X POST \
+            "https://api.bot.qq.com/v2/groups/${QQ_GROUP_OPENID}/messages" \
+            -H "Authorization: QQBot ${ACCESS_TOKEN}" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            --data-binary @qq_payload.json) || HTTP_CODE="000"
+
+          RESP_BODY=$(cat qq_resp.json 2>/dev/null || true)
+          echo "QQ 群消息接口响应（HTTP ${HTTP_CODE}）：${RESP_BODY}"
+
+          ERR_CODE=$(printf '%s' "$RESP_BODY" | jq -r '.err_code // 0' 2>/dev/null || echo "unknown")
+          if [ "$HTTP_CODE" = "200" ] && [ "$ERR_CODE" = "0" ] && printf '%s' "$RESP_BODY" | jq -e '.id' >/dev/null 2>&1; then
+            echo "QQ 群消息已发送。"
+          else
+            echo "::warning::QQ 群消息发送失败（HTTP ${HTTP_CODE}，err_code=${ERR_CODE}）：${RESP_BODY}"
+          fi
 
       - name: 创建更新 Issue
         if: steps.compare.outputs.update == 'true' || (steps.sanity.outputs.ahead == 'true' && steps.dup.outputs.duplicate != 'true')
