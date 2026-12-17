@@ -17,7 +17,7 @@
 
 - 上游接口：`https://api-creation.codemao.cn/common/config/offline-package-search?project_name=tanyue_kn&env=production`
 - 资源 CDN 根：`https://creation.bcmcdn.com/neko/web/release`（`web/loader.js` 中的 `PUBLIC_PATH` 常量）
-- GitHub Action 每 6 小时检查一次更新（`.github/workflows/check-offline-update.yml`）：版本变化时**自动下载 `https://kn.codemao.cn/editor` 归档到 `web/achieves/{version}.html`，接着跑 `node extract.js` + `node download.js` 并提交仓库**，最后开 Issue + 发钉钉通知。抓不到页面（或抓到的和上一版一模一样）时照常提交已拿到的内容，只在 Issue 里标「未能获取到编辑器页面，请手动更新」。
+- GitHub Action 每 6 小时检查一次更新（`.github/workflows/check-offline-update.yml`）：**每次都会下载 `https://kn.codemao.cn/editor` 校验**。API 版本变化时归档到 `web/achieves/{version}.html`，接着跑 `node extract.js` + `node download.js` 并提交仓库，最后开 Issue + 发钉钉通知（Issue 正文带本次提交的改动文件清单）；API 版本未变化但编辑器页面与已归档版本不同时，不提交、只开 Issue 警告「API 数据未更新」（标题带页面 sha256 前缀，已有相同未关闭 Issue 时不重复开）。抓不到页面（或抓到的和上一版一模一样）时照常提交已拿到的内容，只在 Issue 里标「未能获取到编辑器页面，请手动更新」。
 
 ## 目录结构
 
@@ -179,6 +179,7 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
 23. **排查登录态**：控制台 `window.__knProxy.getToken()` 看有没有抓到 token；`localStorage.removeItem('kn-editor-token')` 清掉重来；`?proxy=0` 整体关代理（关掉后登录必然失效，因为 token 抓不到）。
 24. **`forceProd` 只覆盖被代理的 http(s) 请求**：WebSocket（`wss://dev-socketcv…`）、CDN（`dev-cdn-common` / `dev-static`，本来就在 `SKIP_HOSTS` 里）照旧直连；`/codemao_login` 也永远指生产。所以开了它等于「dev 的行为 + 生产的数据」：登录拿到的 token 是生产的，拿它打 dev 接口无效。映射表见 `docs/api-proxy.md`。
 25. **代理链路比直连慢一个数量级，所以要把超时抬高**：同一接口直连 0.36s、走代理 5.8s（Worker 到国内源）。离线包 axios 写死 `timeout: 20000`，登录验票这种接口会直接 `ECONNABORTED: timeout of 20000 ms exceeded`。`proxy-client.js` 因此在 `XMLHttpRequest.prototype.timeout` 的 setter 上把**已代理请求**的超时下限抬到 60s（不代理的、已更大的、0 值都不动），并对 >5s 的代理请求打 `[kn-proxy] 慢请求` 日志。Worker 侧仍是 30s，超时返回带 `target` 的 504。改这段时别把 0 值（不超时）当成「小于下限」处理。
+26. **工作流每次都下载编辑器页面**（不再只在 API 版本变化时下载）：API 未变化时与当前版本的 `web/achieves/{version}.html` 比 sha256 + 产物签名，不同就判定「API 数据未更新、编辑器已更新」，**不归档、不改 `web/verdata.js`、不提交**，只开 Issue 告警并带页面引用的构建产物增减（`+ / -` 路径）作为改动文件。同一个页面变化靠 Issue 标题里的 sha256 前缀去重（`gh issue list --json title` 比对未关闭 Issue），避免每 6 小时重复开。正常更新路径的 Issue 新增「📝 改动文件」段，内容来自提交时的 `git show --pretty=format: --name-status HEAD`（存到 `changed_files.txt`，超过 100 项截断）。
 
 ## 比对两个版本的更新内容
 
