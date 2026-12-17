@@ -9,7 +9,7 @@ name: 检查离线包更新
 #   5. 版本变化时：提交仓库（归档页 + verdata.js + static + unavailable.json + last_version.txt）
 #   6. API 版本未变化、但编辑器页面与已归档版本不同：不开提交，只开 Issue 警告「API 数据未更新」
 #      （同一页面变化只开一次 Issue，标题带页面 sha256 前缀去重）
-#   7. 开 Issue（正文含提交改动文件清单）+ 发钉钉
+#   7. 开 Issue（正文「改动文件」列出 extract.js 对比出的版本改动文件）+ 发钉钉
 #
 # 拿不到编辑器页面时，仍会推进 last_version.txt（避免每 6 小时重复开同一个 Issue），
 # 并在 Issue / 钉钉正文顶部标注「未能获取到编辑器页面，请手动更新」。
@@ -139,10 +139,11 @@ jobs:
               | sed 's#.*/##' | sort -u | tr '\n' ' '
           }
 
-          # 提取完整资源路径（用于 diff 改动文件）
-          assets() {
-            grep -Eo '/static/(js|css)/[A-Za-z0-9_-]+\.[0-9a-f]{6,}\.(js|css)' "$1" \
-              | sort -u
+          # 提取某个构建产物的 hash（与 extract.js 的 HASH_KEYS 一一对应）
+          file_hash() {
+            # $1=页面文件  $2=产物文件名（main.js / main-vendors.js / base.js / crc_libs.js / main.css / base.css）
+            local name="${2%.*}" ext="${2##*.}"
+            grep -Eo "${name}\.[0-9a-f]{6,}\.${ext}" "$1" | head -1 | awk -F. '{print $(NF-1)}'
           }
 
           SAME=false
@@ -205,17 +206,20 @@ jobs:
                 AHEAD_REASON="API 仍返回 ${NEW_VERSION}，但 ${EDITOR_URL} 页面与已归档的 ${NEW_FILE} 不同（sha256 ${PREV_HASH:0:12} → ${NEW_HASH:0:12}）"
                 echo "::warning::${AHEAD_REASON}"
 
-                assets "$NEW_FILE" > "$RUNNER_TEMP/old_assets.txt"
-                assets "$TMP" > "$RUNNER_TEMP/new_assets.txt"
-                {
-                  if ! diff -q "$RUNNER_TEMP/old_assets.txt" "$RUNNER_TEMP/new_assets.txt" >/dev/null; then
-                    comm -13 "$RUNNER_TEMP/old_assets.txt" "$RUNNER_TEMP/new_assets.txt" | sed 's/^/+ /'
-                    comm -23 "$RUNNER_TEMP/old_assets.txt" "$RUNNER_TEMP/new_assets.txt" | sed 's/^/- /'
-                  else
-                    echo "（引用的构建产物未变化，仅页面内联内容变化）"
+                # 按 extract.js 的 HASH_KEYS 对比新旧页面，得到同格式的改动文件清单
+                AHEAD_FILES=""
+                for fname in main.js main-vendors.js base.js crc_libs.js main.css base.css; do
+                  OLD_FH=$(file_hash "$NEW_FILE" "$fname")
+                  NEW_FH=$(file_hash "$TMP" "$fname")
+                  if [ "$OLD_FH" != "$NEW_FH" ]; then
+                    AHEAD_FILES="${AHEAD_FILES:+${AHEAD_FILES}, }${fname}"
                   fi
-                } > ahead_changes.txt
-                echo "---- 页面引用的构建产物变化 ----"
+                done
+                if [ -z "$AHEAD_FILES" ]; then
+                  AHEAD_FILES="(无变动)"
+                fi
+                printf '%s\n' "$AHEAD_FILES" > ahead_changes.txt
+                echo "---- 对比出的改动文件 ----"
                 cat ahead_changes.txt
               fi
             else
@@ -261,10 +265,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A "$ARCHIVE_DIR" web/verdata.js web/static unavailable.json "$VERSION_FILE"
 
-          : > changed_files.txt
           if git diff --cached --quiet; then
             echo "没有需要提交的改动"
-            echo "（本次无文件改动）" > changed_files.txt
             exit 0
           fi
 
@@ -277,10 +279,6 @@ jobs:
           fi
 
           git commit -m "$MSG"
-          # 记录本次提交的改动文件，供 Issue 正文展示
-          git show --pretty=format: --name-status HEAD | sed '/^$/d' > changed_files.txt
-          echo "---- 改动文件 ----"
-          cat changed_files.txt
           for i in 1 2 3; do
             if git push; then
               echo "推送成功"
@@ -369,21 +367,24 @@ jobs:
             RES_STATE="⏭ 已跳过（API 未更新）"
           fi
 
-          CHANGE_LINE="（无）"
-          if [ "$IS_UPDATE" = "true" ] && [ "$HTML_OK" = "true" ] && [ -f changes.txt ]; then
-            FOUND=$(grep -m1 -E "^${VERSION} 更新文件：" changes.txt || true)
-            if [ -n "$FOUND" ]; then
-              CHANGE_LINE="\`${FOUND#*：}\`"
+          # ---- 改动文件（extract.js 对比出的版本改动产物） ----
+          CHANGE_FILES=""
+          if [ "$IS_UPDATE" = "true" ]; then
+            if [ "$HTML_OK" = "true" ] && [ -f changes.txt ]; then
+              FOUND=$(grep -m1 -E "^${VERSION} 更新文件：" changes.txt || true)
+              if [ -n "$FOUND" ]; then
+                CHANGE_FILES="${FOUND#*：}"
+              fi
             fi
-          elif [ "$IS_UPDATE" != "true" ]; then
-            CHANGE_LINE="（API 数据未更新，未归档）"
+          elif [ -f ahead_changes.txt ]; then
+            CHANGE_FILES=$(tr -d '\r\n' < ahead_changes.txt)
           fi
 
-          # ---- 改动文件清单 ----
-          if [ "$IS_UPDATE" = "true" ]; then
-            CHANGED_LIST="changed_files.txt"
-          else
-            CHANGED_LIST="ahead_changes.txt"
+          CHANGE_LINE="（无）"
+          if [ -n "$CHANGE_FILES" ]; then
+            CHANGE_LINE="\`${CHANGE_FILES}\`"
+          elif [ "$IS_UPDATE" != "true" ]; then
+            CHANGE_LINE="（API 数据未更新，未归档）"
           fi
 
           {
@@ -438,17 +439,20 @@ jobs:
 
             printf -- '---\n\n'
             printf '## 📝 改动文件\n\n'
-            if [ -s "$CHANGED_LIST" ]; then
-              TOTAL=$(wc -l < "$CHANGED_LIST" | tr -d ' ')
-              printf '共 %s 项：\n\n' "$TOTAL"
-              printf '```text\n'
-              head -100 "$CHANGED_LIST"
-              if [ "$TOTAL" -gt 100 ]; then
-                printf '...（其余 %s 项省略）\n' "$((TOTAL - 100))"
-              fi
-              printf '```\n'
-            else
+            if [ -z "$CHANGE_FILES" ]; then
               printf '（无）\n'
+            elif [ "$CHANGE_FILES" = "(无变动)" ]; then
+              printf '（无变动）\n'
+            else
+              OLD_IFS="$IFS"
+              IFS=','
+              for f in $CHANGE_FILES; do
+                f=$(printf '%s' "$f" | sed 's/^ *//; s/ *$//')
+                if [ -n "$f" ]; then
+                  printf -- '- `%s`\n' "$f"
+                fi
+              done
+              IFS="$OLD_IFS"
             fi
           } > issue_body.md
 
