@@ -8,7 +8,8 @@ name: 检查离线包更新
 #   4. 版本变化时：node download.js 补齐缺失静态资源
 #   5. 版本变化时：提交仓库（归档页 + verdata.js + static + unavailable.json + last_version.txt）
 #   6. API 版本未变化、但编辑器页面与已归档版本不同：不开提交，只开 Issue 警告「API 数据未更新」
-#      （同一页面变化只开一次 Issue，标题带页面 sha256 前缀去重）
+#      （同时下载更新后编辑器的主包，按版本模块 exports={i|i8:"1.x.y"} 提取内嵌版本号写入 Issue；
+#       同一页面变化只开一次 Issue，标题带页面 sha256 前缀去重）
 #   7. 开 Issue（正文「改动文件」列出 extract.js 对比出的版本改动文件）+ 发钉钉
 #
 # 拿不到编辑器页面时，仍会推进 last_version.txt（避免每 6 小时重复开同一个 Issue），
@@ -151,6 +152,7 @@ jobs:
           REASON=""
           AHEAD_REASON=""
           NEW_HASH=""
+          EDITOR_VERSION=""
 
           if [ "$IS_UPDATE" = "true" ]; then
             # 找上一版本的归档页（排除本次要写入的那个文件）
@@ -221,6 +223,30 @@ jobs:
                 printf '%s\n' "$AHEAD_FILES" > ahead_changes.txt
                 echo "---- 对比出的改动文件 ----"
                 cat ahead_changes.txt
+
+                # 从更新后的编辑器主包里提取内嵌版本号：
+                # 版本模块形如 e.exports={i:"1.8.x"} 或 e.exports={i8:"1.8.x"}
+                # （与 BetterNemo knpro.js 的 readVersion 读取 exports.i / exports.i8 一致）
+                MAIN_URL=$(grep -Eo 'https://[^" ]*/static/js/main\.[0-9a-f]{6,}\.js' "$TMP" | head -1 || true)
+                if [ -z "$MAIN_URL" ]; then
+                  MAIN_PATH=$(grep -Eo '/static/js/main\.[0-9a-f]{6,}\.js' "$TMP" | head -1 || true)
+                  if [ -n "$MAIN_PATH" ]; then
+                    MAIN_URL="https://creation.bcmcdn.com/neko/web/release${MAIN_PATH}"
+                  fi
+                fi
+                if [ -n "$MAIN_URL" ]; then
+                  echo "下载更新后编辑器的主包以提取版本号：${MAIN_URL}"
+                  if curl -sS -L --compressed --max-time 180 --retry 3 --retry-delay 3 \
+                       -o "$RUNNER_TEMP/editor_main.js" "$MAIN_URL"; then
+                    EDITOR_VERSION=$(grep -Eo 'exports=\{i8?:"1\.[0-9]+\.[0-9]+"' "$RUNNER_TEMP/editor_main.js" \
+                      | head -1 | grep -Eo '1\.[0-9]+\.[0-9]+' || true)
+                  fi
+                fi
+                if [ -n "$EDITOR_VERSION" ]; then
+                  echo "更新后的编辑器内嵌版本号：${EDITOR_VERSION}"
+                else
+                  echo "::warning::未能从更新后的编辑器主包中提取版本号"
+                fi
               fi
             else
               echo "未找到 ${NEW_FILE}，跳过与已归档页面的比对"
@@ -232,6 +258,7 @@ jobs:
           echo "reason=${REASON}" >> $GITHUB_OUTPUT
           echo "ahead_reason=${AHEAD_REASON}" >> $GITHUB_OUTPUT
           echo "new_hash=${NEW_HASH}" >> $GITHUB_OUTPUT
+          echo "editor_version=${EDITOR_VERSION}" >> $GITHUB_OUTPUT
 
       - name: 重新生成版本数据
         if: steps.compare.outputs.update == 'true' && steps.editor.outputs.html_ok == 'true'
@@ -300,6 +327,7 @@ jobs:
           AHEAD: ${{ steps.sanity.outputs.ahead }}
           AHEAD_REASON: ${{ steps.sanity.outputs.ahead_reason }}
           NEW_PAGE_HASH: ${{ steps.sanity.outputs.new_hash }}
+          EDITOR_VERSION: ${{ steps.sanity.outputs.editor_version }}
           FETCH_REASON: ${{ steps.editor.outputs.reason }}
           SAME_REASON: ${{ steps.sanity.outputs.reason }}
         run: |
@@ -329,6 +357,11 @@ jobs:
             WARN=true
             WARN_TITLE="API 数据未更新，但编辑器页面已更新"
             WARN_REASON="${AHEAD_REASON:-API 返回的版本仍为 ${VERSION}，但编辑器页面内容已变化}"
+            if [ -n "${EDITOR_VERSION:-}" ]; then
+              WARN_REASON="${WARN_REASON}；从更新后的编辑器主包中提取到版本号 ${EDITOR_VERSION}"
+            else
+              WARN_REASON="${WARN_REASON}；未能从更新后的编辑器主包中提取到版本号"
+            fi
           elif [ "$HTML_OK" != "true" ]; then
             WARN=true
             WARN_TITLE="未能获取到编辑器页面，请手动更新"
@@ -402,6 +435,12 @@ jobs:
               printf '> **原因**：%s\n' "$WARN_REASON"
               printf '>\n'
               printf '> 离线包 API 返回的版本号仍为 `%s`，但 `%s` 的内容已与已归档的 `%s/%s.html` 不一致（API 数据可能尚未刷新）。\n' "$VERSION" "$EDITOR_URL" "$ARCHIVE_DIR" "$VERSION"
+              if [ -n "${EDITOR_VERSION:-}" ]; then
+                printf '> **更新后编辑器内嵌版本号**：`%s`（从更新后编辑器主包的版本模块 `exports={i|i8:"1.x.y"}` 提取）\n' "$EDITOR_VERSION"
+              else
+                printf '> **更新后编辑器内嵌版本号**：未能提取\n'
+              fi
+              printf '>\n'
               printf '> 本次仅检测并告警，**未归档、未修改 `web/verdata.js`**，请确认后手动更新离线包数据。\n\n'
             elif [ "$WARN" = "true" ]; then
               printf -- '---\n\n'
@@ -458,6 +497,8 @@ jobs:
 
           if [ "$IS_UPDATE" = "true" ]; then
             ISSUE_TITLE="[自动] 探月KN离线包更新: ${VERSION}"
+          elif [ -n "${EDITOR_VERSION:-}" ]; then
+            ISSUE_TITLE="[自动][API未更新] 探月KN离线包 ${VERSION} 编辑器已更新至 ${EDITOR_VERSION}（${NEW_PAGE_HASH:0:8}）"
           else
             ISSUE_TITLE="[自动][API未更新] 探月KN离线包 ${VERSION} 编辑器页面已更新（${NEW_PAGE_HASH:0:8}）"
           fi
