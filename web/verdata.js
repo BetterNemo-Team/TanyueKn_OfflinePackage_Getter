@@ -964,14 +964,4 @@ window.verData = {
       "https://dev-cdn-common.codemao.cn/neko/web/0.2.0/static/css/main.d2e87b0e.css",
     ],
   },
-  "0.1.0": {
-    jsMain: "f230dd01",
-    cssMain: "3c17c593",
-    scripts: [
-      "https://dev-cdn-common.codemao.cn/neko/web/0.1.0/static/js/main.f230dd01.js",
-    ],
-    styles: [
-      "https://dev-cdn-common.codemao.cn/neko/web/0.1.0/static/css/main.3c17c593.css",
-    ],
-  },
 };
