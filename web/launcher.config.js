@@ -368,12 +368,11 @@ window.LAUNCHER_CONFIG = {
     /**
      * 账号信息
      *
-     * 登录态来自离线包登录后写入 localStorage 的 token（proxy-client.js 的 kn-editor-token）。
-     * 启动器通过同源代理拉取 profile；未登录 / 无 token 时不显示账号卡片和头像。
+     * 登录态完全走 Cloudflare Pages 代理转发的 Cookie（/__proxy/ 下，HttpOnly，不存 localStorage）；
+     * 启动器通过同源代理拉取 profile，未登录时不显示账号卡片和头像。
      */
     account: {
         enabled: true,
-        tokenKey: "kn-editor-token",
         profileUrl: "/__proxy/api.codemao.cn/tiger/v3/web/accounts/profile",
         logoutUrl: "/__proxy/api.codemao.cn/tiger/v3/web/accounts/logout",
         trainerIdLabel: "训练师ID",

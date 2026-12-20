@@ -83,8 +83,8 @@ functions/__proxy/[[path]].js + functions/codemao_login.js
         ▼
 https://api.codemao.cn/x  /  https://shequ.codemao.cn/codemao_login
         │
-        └─ 登录响应里的 auth.token 被 proxy-client.js 抓走 → localStorage["kn-editor-token"]
-           → 后续所有请求自动补 Authorization（Cookie 跨不了域，token 是唯一能跨的凭据）
+        └─ 上游 Set-Cookie 经 proxy.js 改写：Domain=.codemao.cn → Path=/__proxy/（共享代理 Cookie）
+           → 之后所有同源 /__proxy/ 请求自动带 Cookie（HttpOnly，不存 localStorage、不碰 token）
 ```
 
 因为上游接口的 CORS 是**按来源白名单**的（只认 `shequ` / `kn`），对 `pages.dev` 直接回
@@ -142,7 +142,7 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
   - `switch`（默认）：勾选后写 `param=value`，`value` 缺省为 `1`；
   - `text`：输入框有内容才写 `param=值`（用于 `workId`、`previewUrl` 这类带值的参数）；
   - `select`：从 `options: [{ value, label }]` 里选一个。
-- **唯一被 `loader.js` 读的参数是 `proxy`**：`proxy=0` 时不插 `proxy-client.js`（即关掉 API 同源代理，同时登录态也一起失效，因为 token 抓不到）。对应「调试 → 关闭 API 代理」开关（`param: "proxy"`, `value: "0"`），排查「是不是代理把接口搞坏了」时用。
+- **唯一被 `loader.js` 读的参数是 `proxy`**：`proxy=0` 时不插 `proxy-client.js`（即关掉 API 同源代理，同时登录态也一起失效，因为接口不经过 `/__proxy/` 就没有代理 Cookie）。对应「调试 → 关闭 API 代理」开关（`param: "proxy"`, `value: "0"`），排查「是不是代理把接口搞坏了」时用。
 - **`forceProd=1` 只被 `proxy-client.js` 读**（`loader.js` 不碰）：把 `dev-` / `test-` / `staging-` 前缀与 `backend-dev`、`test-api`、`backend-test` 全部改写成生产域名。**必须开**这个才能用「开发」环境 —— 那些 dev 域名从公网 DNS 都解析不了。对应「调试 → 非生产请求走生产环境」。
 - 选项按 `group` 归入 `debugGroups`，每组在页面上是一个可折叠的 `<details>`，有已开启项时自动展开；组头和「调试选项」标题右侧显示「已开 N / 总数」。
 - 显示条件 `when` **在启动器页自身的地址上判断**（不是启动链接）：`when.environments`（当前环境需在数组内）、`when.query`（启动器地址上需存在的参数，`null` 表示「存在即可」）。`option.when` 缺省时套用 `debugOptionsDefaultWhen`，**当前是空对象 = 不限制环境**。
@@ -153,7 +153,7 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
 - 深浅色：`mdui-theme-auto|light|dark` 类挂在 `<html>` 上，`index.html` 头部的内联脚本在首屏前按 localStorage 应用，避免闪烁；切换按钮循环 auto → light → dark。
 - 版本列表按数字版本降序，`latest` 别名排在最后，默认选中最新数字版本。
 - 支持 `?ver=&env=&<debugParam>=1` 预填表单；选择会写入 localStorage（键见 config）。
-- **账号信息**（`launcher.config.js` 的 `account`）：读取 `localStorage["kn-editor-token"]`（离线包登录后由 `proxy-client.js` 写入），经同源代理 `GET /__proxy/api.codemao.cn/tiger/v3/web/accounts/profile` 拉 profile，取 `id`（训练师ID）/`nickname`/`avatar_url`。桌面端在右侧 `.side` 里、启动链接卡片上方渲染 `.account-card`；手机端（≤720px）隐藏卡片，只在顶栏显示右上角 `#avatarBtn`，点击弹出 `#accountPopover` 显示信息和退出登录。未登录 / 拉取失败时两处都不显示。退出登录 `POST /__proxy/api.codemao.cn/tiger/v3/web/accounts/logout` 后删除 token 并清空 UI；`storage` 事件同步其他标签页登录态。本地 `python -m http.server` 预览没有 `/__proxy`，看不到登录卡片，需 `wrangler pages dev`。
+- **账号信息**（`launcher.config.js` 的 `account`）：登录态完全走 Cloudflare Pages 代理转发的 HttpOnly Cookie（`/__proxy/` 路径下，**不读 localStorage、不存 token**），经同源代理 `GET /__proxy/api.codemao.cn/tiger/v3/web/accounts/profile` 拉 profile，取 `id`（训练师ID）/`nickname`/`avatar_url`。桌面端在右侧 `.side` 里、启动链接卡片上方渲染 `.account-card`；手机端（≤720px）隐藏卡片，只在顶栏显示右上角 `#avatarBtn`，点击弹出 `#accountPopover` 显示信息和退出登录。未登录（401/403）/ 拉取失败时两处都不显示。退出登录 `POST /__proxy/api.codemao.cn/tiger/v3/web/accounts/logout` 由上游清 Cookie 后清空 UI；页面重新可见 / `focus` 时刷新登录态（Cookie 变化没有 `storage` 事件）。会顺手 `removeItem("kn-editor-token")` 清理旧版遗留。本地 `python -m http.server` 预览没有 `/__proxy`，看不到登录卡片，需 `wrangler pages dev`。
 - **版本更新提示**（`launcher.config.js` 的 `versionNotice`）：`boot` 加载完版本数据后 `checkVersionNotice()` 与 `localStorage["kn-launcher-seen-versions"]` 里上次打开的版本列表对比；只有比上次最新版本更新（排序在前）的新增版本才弹 `#updateNotice` 弹窗，首次打开只写基线不弹。想重测可删掉这个 localStorage 键再在旧基线状态下打开。
 
 ## 修改约定与坑
@@ -177,15 +177,15 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
 13. **改工作流时别用 heredoc 写多行文本**：`run: |` 是 YAML 块标量，heredoc 结束符 `EOF` 必须出现在「去缩进后的第 0 列」，在 YAML 里就得写到和脚本同级的 10 空格缩进，稍不留神就整段解析失败。Issue/钉钉正文统一用 `printf` 逐行拼装（`{ printf ...; } > issue_body.md`），改文案时也不会碰到这类坑。
 14. **`functions/` 必须在仓库根目录，不能放进 `web/`**。`cf-build.sh` 只 `mv ./web/* .`，Functions 目录是 Pages 构建时在**项目根**找的；放进 `web/` 会被当成静态文件搬走，路由直接 404。相反 `_routes.json` 必须在 `web/`（构建输出根），因为它要跟静态资源一起发布。
 15. **代理必须剥掉 `Origin`（和 `Referer`）**：`api-creation.codemao.cn` 带 `Origin` 头时返回 **403**，不带是 200。以为「代理只要加个 ACAO 响应头」就会一直 403，别在这上面浪费时间。
-16. **代理响应不能透传 `Content-Encoding` / `Content-Length`**：Workers 的 `fetch` 已经把 body 解压了，原样带回这两个头会让浏览器按 gzip 长度解析一段明文，表现为「接口 200 但 JSON 解析失败」。同时 `Set-Cookie` 也要丢（跨站 Cookie 落不到 pages.dev 上）。
+16. **代理响应不能透传 `Content-Encoding` / `Content-Length`**：Workers 的 `fetch` 已经把 body 解压了，原样带回这两个头会让浏览器按 gzip 长度解析一段明文，表现为「接口 200 但 JSON 解析失败」。上游原始 `Set-Cookie` 也不能原样透传（`Domain=.codemao.cn` 在 pages.dev 上无效），必须经 `relaySetCookie()` 用 `cookiePathFor()` 改写 Path 后 append。
 17. **客户端只改 XHR / fetch，不改标签加载**：离线包所有接口都走 axios（浏览器里即 `XMLHttpRequest`），所以 `proxy-client.js` 挂 `XMLHttpRequest.prototype.open` + `window.fetch` 就够了。CDN（`creation.bcmcdn.com`、`creation.codemao.cn`、`static.codemao.cn`）和七牛（`up.qbox.me`）本身带 CORS 头，**不要**顺手也代理掉，白白多一跳还可能撞上传体积上限。`wss://` 也不改写（跨域 WebSocket 本来不吃 CORS）。
 18. **`proxy-client.js` 必须在 app 脚本之前同步执行**：`loader.js` 把 `<script src="./proxy-client.js">` 插在 `<head>` 里、`defer` 脚本之前。改成 `defer`/`async` 或挪到 body 末尾，首屏那批请求就已经裸奔出去了。
 19. **登录页不能挂在 `/__proxy/<host>/` 下**。登录页是社区 SPA，路由匹配 `location.pathname`；前缀一变就渲染「404 这个页面找不到啦」（实测过）。必须走 `/codemao_login` 这条**保留原始路径**的路由，主机由 `functions/codemao_login.js` 写死。
-20. **登录态只能靠 token，不可能靠 Cookie**。跨域 iframe 里的 `.codemao.cn` Cookie 传不到 `pages.dev`，而 iframe 的 `postMessage` 只回 `{nickname, userId, avatar, authType, source}` —— **不带 token**（社区包 `codemao_login` 路由的 `sendPasswordLoginSuccess`）。所以 `proxy-client.js` 从登录响应里抓 `data.auth.token`，再给后续请求补 `Authorization`。微信/QQ 三方登录会 `window.open` 到 codemao 域名，跨域拿不到 token，**走不通**。
+20. **登录态完全走代理 Cookie，禁止再把 token 写进 localStorage**。上游登录/接口的 Cookie 常带 `Domain=.codemao.cn` 跨子域共享（登录在 api、保存走 api-creation）；代理转换时 **`Domain=.codemao.cn` 必须落成 `Path=/__proxy/`**，不能用 `/__proxy/<host>/` 把共享 Cookie 锁死在单个上游，否则跨上游鉴权失败，会诱使人退回把 token 放 localStorage 的 XSS 高危方案。host-only / 具体子域 Cookie 才按 `/__proxy/<host>/` 隔离。微信/QQ 三方登录会 `window.open` 到 codemao 域名，不经本站代理，Cookie 落不到 `/__proxy/`，**走不通**。
 21. **`dev-shequ` / `test-shequ` 从公网不可达**（DNS 都解析不了），登录页永远指生产 `shequ.codemao.cn`；离线包的 `env` 参数只透传、不参与选主机。别按 env 去拼主机，会得到 502。
 22. **代理 HTML 时必须丢掉上游的 `Content-Security-Policy` 和 `X-Frame-Options`**：前者可能拦掉我们注入的脚本，后者会让登录页拒绝被本站 iframe 嵌。另外 HTML 必须注入 `proxy-client.js`，否则登录页自己的请求仍会撞 CORS。
-23. **排查登录态**：控制台 `window.__knProxy.getToken()` 看有没有抓到 token；`localStorage.removeItem('kn-editor-token')` 清掉重来；`?proxy=0` 整体关代理（关掉后登录必然失效，因为 token 抓不到）。
-24. **`forceProd` 只覆盖被代理的 http(s) 请求**：WebSocket（`wss://dev-socketcv…`）、CDN（`dev-cdn-common` / `dev-static`，本来就在 `SKIP_HOSTS` 里）照旧直连；`/codemao_login` 也永远指生产。所以开了它等于「dev 的行为 + 生产的数据」：登录拿到的 token 是生产的，拿它打 dev 接口无效。映射表见 `docs/api-proxy.md`。
+23. **排查登录态**：DevTools Network 看 `/__proxy/...` 请求是否带 `Cookie`、响应是否 200；`GET /__proxy/api.codemao.cn/tiger/v3/web/accounts/profile` 403 就是未登录或 Cookie 作用域没落对（检查 `Set-Cookie` 改写后的 `Path=/__proxy/`）；必要时清站点 Cookie 重新登录。`window.__knProxy` 只剩 `prefix / authMode / forceProduction / rewrite / rewriteIframeSrc / toProductionHost`；旧版遗留的 `localStorage["kn-editor-token"]` 会自动清掉，绝对不要再存 token；`?proxy=0` 整体关代理（登录态也一起失效）。
+24. **`forceProd` 只覆盖被代理的 http(s) 请求**：WebSocket（`wss://dev-socketcv…`）、CDN（`dev-cdn-common` / `dev-static`，本来就在 `SKIP_HOSTS` 里）照旧直连；`/codemao_login` 也永远指生产。所以开了它等于「dev 的行为 + 生产的数据」：登录拿到的是生产 Cookie（`Domain=.codemao.cn` 共享到 `/__proxy/`），映射表见 `docs/api-proxy.md`。
 25. **代理链路比直连慢一个数量级，所以要把超时抬高**：同一接口直连 0.36s、走代理 5.8s（Worker 到国内源）。离线包 axios 写死 `timeout: 20000`，登录验票这种接口会直接 `ECONNABORTED: timeout of 20000 ms exceeded`。`proxy-client.js` 因此在 `XMLHttpRequest.prototype.timeout` 的 setter 上把**已代理请求**的超时下限抬到 60s（不代理的、已更大的、0 值都不动），并对 >5s 的代理请求打 `[kn-proxy] 慢请求` 日志。Worker 侧仍是 30s，超时返回带 `target` 的 504。改这段时别把 0 值（不超时）当成「小于下限」处理。
 26. **工作流每次都下载编辑器页面**（不再只在 API 版本变化时下载）：API 未变化时与最新归档页比 sha256 + 产物签名，不同就判定「API 数据未更新、编辑器已更新」。此时下载更新后编辑器主包（从页面里的 `/static/js/main.<hash>.js` 取 URL），用 `exports={i|i8:"1.x.y"}` 提取内嵌版本号（与 BetterNemo `knpro.js` 的 `readVersion` 读 `exports.i / exports.i8` 一致），按该版本号提前归档到 `web/achieves/<editorVersion>.html`、跑 extract/download 并提交，同时把版本写入 `.github/ahead_versions.txt`（每行一个，首行是注释），最后开 Issue 告警。提取版本号失败时不归档、只告警。提前归档后后续定时任务用「最新归档页」作基线，页面一致就不会重复触发。等 API 更新到该版本时，sanity 先查 `ahead_versions.txt` 记号并与此前提前归档页比对：一致则标记 `prefetched=true`，不判 SAME、不报「页面未更新」，commit 时正常推进 `last_version.txt` 并从记号文件移除该版本。按 extract.js 的 6 个产物字段（`main.js` / `main-vendors.js` / `base.js` / `crc_libs.js` / `main.css` / `base.css`）对比新旧页面，得出 `ahead_changes.txt` 同格式改动文件清单。提前归档告警靠 Issue 标题里的 sha256 前缀去重（`gh issue list --json title` 比对未关闭 Issue）。Issue 正文的「📝 改动文件」段就是 extract.js `--report changes.txt` 里的 `<version> 更新文件：...` 那行（正常更新路径），不是 git 提交的文件列表。
 27. **QQ 群推送（`推送 QQ 群消息` 步骤）走 QQ 机器人开放平台 API v2 的主动消息**：

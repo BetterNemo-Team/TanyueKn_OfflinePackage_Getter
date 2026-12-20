@@ -30,7 +30,6 @@
         },
         account: {
             enabled: true,
-            tokenKey: "kn-editor-token",
             profileUrl: "/__proxy/api.codemao.cn/tiger/v3/web/accounts/profile",
             logoutUrl: "/__proxy/api.codemao.cn/tiger/v3/web/accounts/logout",
             trainerIdLabel: "训练师ID",
@@ -134,12 +133,12 @@
 
     const accountState = { profile: null, seq: 0 };
 
-    function readAccountToken() {
-        if (!cfg.account || !cfg.account.enabled) return "";
+    /** 旧版曾把 token 存在 localStorage，现已改为代理 Cookie，清掉浏览器里的遗留值 */
+    function clearLegacyToken() {
         try {
-            return localStorage.getItem(cfg.account.tokenKey || "kn-editor-token") || "";
+            localStorage.removeItem("kn-editor-token");
         } catch (err) {
-            return "";
+            /* ignore */
         }
     }
 
@@ -273,26 +272,26 @@
         Array.prototype.forEach.call(buttons, function (btn) {
             btn.disabled = true;
         });
-        const token = readAccountToken();
         const done = function () {
-            try {
-                localStorage.removeItem(cfg.account.tokenKey || "kn-editor-token");
-            } catch (err) {
-                /* ignore */
-            }
+            clearLegacyToken();
             accountState.seq++;
             applyAccount(null);
             toast("已退出登录");
         };
-        if (!token) {
-            done();
-            return;
-        }
         fetch(cfg.account.logoutUrl, {
             method: "POST",
-            headers: { Authorization: token, Accept: "application/json" },
+            headers: { Accept: "application/json" },
             credentials: "same-origin",
-        }).then(done, done);
+        }).then(
+            function (res) {
+                if (!res.ok) console.warn("[kn-launcher] 退出登录接口返回 HTTP " + res.status);
+                done();
+            },
+            function (err) {
+                console.warn("[kn-launcher] 退出登录请求失败:", err);
+                done();
+            },
+        );
     }
 
     function refreshAccount() {
@@ -300,24 +299,21 @@
             applyAccount(null);
             return;
         }
-        const token = readAccountToken();
-        if (!token) {
-            applyAccount(null);
-            return;
-        }
         const seq = ++accountState.seq;
+        // 同源请求默认带上 /__proxy/ 路径下的代理 Cookie（HttpOnly，JS 不接触）
         fetch(cfg.account.profileUrl, {
-            headers: { Authorization: token, Accept: "application/json" },
+            headers: { Accept: "application/json" },
             cache: "no-store",
             credentials: "same-origin",
         })
             .then(function (res) {
+                if (res.status === 401 || res.status === 403) return null;
                 if (!res.ok) throw new Error("HTTP " + res.status);
                 return res.json();
             })
             .then(function (body) {
                 if (seq !== accountState.seq) return;
-                applyAccount(normalizeProfile(body));
+                applyAccount(body ? normalizeProfile(body) : null);
             })
             .catch(function (err) {
                 if (seq !== accountState.seq) return;
@@ -327,6 +323,7 @@
     }
 
     function setupAccount() {
+        clearLegacyToken();
         const btn = $("avatarBtn");
         const pop = $("accountPopover");
         if (btn && pop) {
@@ -355,9 +352,12 @@
                 }
             });
         }
-        const tokenKey = (cfg.account && cfg.account.tokenKey) || "kn-editor-token";
-        window.addEventListener("storage", function (event) {
-            if (event.key === tokenKey) refreshAccount();
+        // Cookie 变化没有 storage 事件；页面重新可见/获得焦点时刷新登录态
+        document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) refreshAccount();
+        });
+        window.addEventListener("focus", function () {
+            refreshAccount();
         });
         refreshAccount();
     }

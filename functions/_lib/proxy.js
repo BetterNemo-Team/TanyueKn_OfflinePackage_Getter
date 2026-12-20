@@ -9,8 +9,9 @@
  * 改这个文件前务必知道的四件事：
  *   1. 必须删掉 Origin / Referer，否则上游 CORS 过滤器直接拒。
  *   2. 只在 *.codemao.cn 范围内转发，别放开到任意域名（否则就是公开开放代理）。
- *   3. Cookie 要做域转换：上游 Set-Cookie 改成 pages.dev 上、Path 限定在该上游
- *      代理前缀的 Cookie，下次请求再送回上游。不做这层，登录态落不到本站。
+ *   3. Cookie 要做域转换：上游 Set-Cookie 去掉 Domain，按上游域写回 pages.dev 上的 Path：
+ *      Domain=*.codemao.cn 的共享 Cookie 落到 /__proxy/（各代理上游都能带上，等价于上游
+ *      .codemao.cn 跨子域共享），host-only Cookie 落在 /__proxy/<host>/。不做这层，登录态落不到本站。
  *   4. 响应里的 content-encoding / content-length 不能透传：Workers 的 fetch
  *      已经解压过，原样带回会让浏览器解码失败。
  */
@@ -105,9 +106,22 @@ function forwardRequestHeaders(source) {
 }
 
 /**
+ * 上游 Cookie 的 Domain 决定它在 pages.dev 上的 Path：
+ *   Domain=.codemao.cn  → Path=/__proxy/（跨本站代理的各个 codemao 上游共享，等价上游 .codemao.cn）
+ *   Domain=某.codemao.cn → Path=/__proxy/某.codemao.cn/
+ *   host-only            → Path=/__proxy/<host>/
+ */
+function cookiePathFor(host, domainAttr) {
+    if (!domainAttr) return PREFIX + host + "/";
+    const domain = domainAttr.replace(/^\./, "").toLowerCase();
+    if (domain === "codemao.cn") return PREFIX;
+    if (domain.slice(-11) === ".codemao.cn") return PREFIX + domain + "/";
+    return PREFIX + host + "/";
+}
+
+/**
  * 把上游的 Set-Cookie 改写成本站可用的 Cookie。
- * 去掉 Domain，Path 收窄到该上游的代理前缀：不同上游的会话不会互相覆盖，
- * 也不会出现在本站其他路径的请求里。
+ * 去掉 Domain，按原始作用域重写 Path；不同上游的 host-only 会话不会互相覆盖。
  */
 function relaySetCookie(value, host, secure) {
     const parts = String(value).split(";");
@@ -116,18 +130,23 @@ function relaySetCookie(value, host, secure) {
 
     const attrs = [];
     let hasSecure = false;
+    let domainAttr = "";
     for (const raw of parts) {
         const attr = raw.trim();
         if (!attr) continue;
         const name = attr.split("=")[0].trim().toLowerCase();
-        if (name === "domain" || name === "path" || name === "samesite") continue;
+        if (name === "domain") {
+            domainAttr = attr.slice(attr.indexOf("=") + 1).trim();
+            continue;
+        }
+        if (name === "path" || name === "samesite") continue;
         if (name === "secure") {
             hasSecure = true;
             continue;
         }
         attrs.push(attr);
     }
-    attrs.push("Path=" + PREFIX + host + "/");
+    attrs.push("Path=" + cookiePathFor(host, domainAttr));
     attrs.push("SameSite=Lax");
     if (hasSecure || secure) attrs.push("Secure");
 

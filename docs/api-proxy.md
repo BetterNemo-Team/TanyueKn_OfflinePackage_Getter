@@ -41,7 +41,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin: https://xxx.pages.dev' \
 #   → 所以代理的职责就是「同源 + 剥 Origin」
 ```
 
-登录态的坑更深一层：编辑器的 axios 全是 `withCredentials: true`（Cookie 鉴权），而登录弹窗是**跨域 iframe**。跨域 iframe 里拿到的 `.codemao.cn` Cookie 永远传不到 `pages.dev`，而 iframe 的 `postMessage` 只回 `{nickname, userId, avatar, authType, source}` —— **不带 token**（社区包 `codemao_login` 路由里的 `sendPasswordLoginSuccess`）。所以「只加个 CORS 响应头」不可能修好登录。
+登录态的坑更深一层：编辑器的 axios 全是 `withCredentials: true`（Cookie 鉴权），而登录弹窗是**跨域 iframe**。跨域 iframe 里拿到的 `.codemao.cn` Cookie 永远传不到 `pages.dev`，而 iframe 的 `postMessage` 只回 `{nickname, userId, avatar, authType, source}`。所以需要代理把登录页与接口一起同源化，并把上游 Cookie 按原始 Domain 作用域改写到本站（详见下面的「Cookie 域转换」）。
 
 ## 方案
 
@@ -63,7 +63,7 @@ https://<host>/<path>                                   https://shequ.codemao.cn
 | `functions/_lib/proxy.js` | 代理内核：剥头、Cookie 域转换、HTML 注入、超时与错误 |
 | `functions/__proxy/[[path]].js` | `/__proxy/<host>/<path>` 路由，白名单 `*.codemao.cn` |
 | `functions/codemao_login.js` | `/codemao_login` 路由，把登录页**按原始路径**映射到 shequ |
-| `web/proxy-client.js` | 浏览器侧：改 XHR/fetch、改登录 iframe、抓 token、补 Authorization |
+| `web/proxy-client.js` | 浏览器侧：改 XHR/fetch、改登录 iframe（鉴权全走代理 Cookie，不碰 token） |
 | `web/_routes.json` | `include: ["/__proxy/*", "/codemao_login"]`，其余静态资源直出 |
 
 `web/loader.js` 在生成页面时插入 `<script src="./proxy-client.js"></script>`（在 app 脚本之前、同步执行），
@@ -105,26 +105,23 @@ https://api.codemao.cn/neko/works/123?x=1
 
 浏览器绝不会把 `.codemao.cn` 的 Cookie 发给 `pages.dev`，所以代理自己做一层转换：
 
-- 上游 `Set-Cookie` → 去掉 `Domain`、`Path` 收窄成 `/__proxy/<host>/`、补 `SameSite=Lax` / `Secure`；
-- 下次请求浏览器只在访问该上游的代理路径时带上它，Function 再原样送回上游。
+- 上游 `Set-Cookie` → 去掉 `Domain`，按原始 Domain 作用域改写 `Path`：
+  - `Domain=.codemao.cn`（跨子域共享）→ `Path=/__proxy/`，之后对 api / api-creation / shequ 等**所有**代理上游的请求都会带上，等价上游的 `.codemao.cn` 共享 Cookie；
+  - `Domain=某.codemao.cn` → `Path=/__proxy/某.codemao.cn/`；
+  - host-only → `Path=/__proxy/<host>/`（不同上游的会话互不覆盖）；
+- 统一补 `SameSite=Lax` / `Secure`，其余属性（`HttpOnly`、`Max-Age` 等）保留；
+- 下次请求浏览器只在访问对应代理路径时带上 Cookie，Function 再原样送回上游。
 
-好处是「上游会话 → 本站 Cookie」是隔离的（不同上游不互相覆盖），坏处是**登录页页面本身不共享这份 Cookie**
-（它的路径前缀不同），所以真正让编辑器登录的是下面的 token 桥，而不是 Cookie。
+### 登录态：代理 Cookie（关键）
 
-### 登录态：token 桥（关键）
-
-编辑器本来就支持 `Authorization: <token>`（`?token=` 参数就是这么注入的），所以只要能拿到 token，
-Cookie 跨不跨域就不重要了。链路：
+完全依赖同源代理 Cookie，不抓 token、不写 `localStorage`：
 
 1. 登录 iframe 被换成同源 `/codemao_login`，页面 HTML 由 Function 注入 `proxy-client.js`；
 2. 登录页自己的接口调用（axios/XHR）被改写回 `/__proxy/api.codemao.cn/...`；
-3. `proxy-client.js` 监听 `/accounts/login`、`/accounts/oauth/*`、`/login/post-process` 这类响应，
-   从 JSON 里取 `data.auth.token`（或 `auth.token` / `data.token`）；
-4. 拿到后写 `localStorage["kn-editor-token"]`，并通过 `postMessage`（同源）交给父页面；
-5. 之后**所有** XHR/fetch 在没显式设置 Authorization 时自动补上它（已有的不覆盖，所以 `?token=` 优先）。
+3. 上游登录/鉴权响应里的 `Set-Cookie` 经上面的域转换，`Domain=.codemao.cn` 的 Cookie 落到 `Path=/__proxy/`（HttpOnly）；
+4. 之后**所有**被代理的 XHR/fetch 都是同源 `/__proxy/...`，浏览器自动带 Cookie，编辑器保存到 `api-creation` 等其它上游也能共享；刷新页面登录态仍在。
 
-副作用（都是想要的）：刷新页面后 token 还在，`initializeAuthModule` 拉 profile 会成功 → 登录态持久。
-清 token：控制台 `localStorage.removeItem('kn-editor-token')`，或给启动链接加 `?proxy=0`。
+旧版本曾把登录响应里的 `auth.token` 存进 `localStorage["kn-editor-token"]` 再手工补 `Authorization`，这会让 XSS 直接拿到长期凭据，已彻底移除；`proxy-client.js` 和启动器会顺手清掉浏览器里遗留的该 key。退出登录走 `POST /__proxy/api.codemao.cn/tiger/v3/web/accounts/logout`，由上游 `Set-Cookie` 清 Cookie。
 
 ## 调试开关：把非生产请求映射到生产环境
 
@@ -150,8 +147,8 @@ Cookie 跨不跨域就不重要了。链路：
 - CDN（`dev-cdn-common.codemao.cn`、`dev-static.codemao.cn`）—— 在 `SKIP_HOSTS` 里，本来就不代理；
 - 登录页：`/codemao_login` 路由永远指生产 `shequ.codemao.cn`，与 `forceProd` 无关。
 
-由此带来的语义：登录拿到的 token 是**生产环境**的，拿去打 dev 接口会无效（如果哪天真能连通）。
-排查跨环境问题时把这个开关关掉再看。
+由此带来的语义：登录拿到的是**生产环境**的 Cookie（`Domain=.codemao.cn` 共享到 `/__proxy/` 下），
+关了 `forceProd` 后这些 Cookie 也会被带到 dev 代理上游，跨环境排查时注意。
 
 ### 为什么被代理的请求有更长的超时
 
@@ -175,8 +172,8 @@ Worker 侧仍是 30 s 上限（超过会返回带 `target` 的 504 JSON，比前
 
 ## 已知边界
 
-- **登录必须有真实账号**：token 是从登录响应里抓的，脚本自己造不出来；冒烟只能验证到「请求正确到达上游」。
-- **只桥接密码/短信登录**：微信/QQ 三方登录会 `window.open` 到 codemao 域名，跨域后拿不到 token，走不通。
+- **登录必须有真实账号**：登录 Cookie 由上游登录接口种下，脚本自己造不出来；冒烟只能验证到「请求正确到达上游」。
+- **只桥接密码/短信登录**：微信/QQ 三方登录会 `window.open` 到 codemao 域名，那条链路不经过本站代理，Cookie 落不到 `/__proxy/`，走不通。
 - **WebSocket 不代理**：`wss://socketcv.codemao.cn:9096`、`wss://creation-landmarker.codemao.cn:443` 原样直连（跨域 WS 不吃 CORS，但可能被上游校验 Referer）。
 - **CDN / 上传不代理**：`creation.bcmcdn.com`、`creation.codemao.cn`、`static.codemao.cn`、`cdn-community.codemao.cn`、`kn-cdn.codemao.cn`、`up.qbox.me` 自带跨域头或走标签加载；大文件上传走 Worker 还有请求体上限。
 - **geetest 不代理**：验证码域名对任意 Origin 都回 `Access-Control-Allow-Origin`，直连即可。
