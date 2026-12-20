@@ -189,6 +189,9 @@ function extractFromHtml(html, fileVersion) {
             styles: assets.styles,
         };
         if (Object.keys(assets.flags).length) legacy.flags = assets.flags;
+        // 1.2.2 起旧版页面本来就带 #init-loading，bundle 会更新/收起它；
+        // 更早的版本没有这个节点，loader 不能再注入加载动画（否则一直盖住页面）。
+        if (/\bid\s*=\s*["']init-loading["']/.test(html)) legacy.initLoading = true;
         return { data: legacy, source: 'legacy' };
     }
 
@@ -243,6 +246,9 @@ function render(verData) {
         }
         if (entry.flags && typeof entry.flags === 'object' && Object.keys(entry.flags).length) {
             lines.push(`    flags: ${JSON.stringify(entry.flags)},`);
+        }
+        if (entry.initLoading === true) {
+            lines.push('    initLoading: true,');
         }
         lines.push('  },');
     }
@@ -375,6 +381,7 @@ async function main() {
         if (result.data.flags && typeof result.data.flags === 'object' && Object.keys(result.data.flags).length) {
             clean.flags = result.data.flags;
         }
+        if (result.data.initLoading === true) clean.initLoading = true;
         if (Object.keys(clean).length === 0) {
             warnings.push(`${file}: 解析出的数据为空，已跳过`);
             continue;

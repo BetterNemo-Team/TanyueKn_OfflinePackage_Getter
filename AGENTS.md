@@ -13,7 +13,7 @@
 
 ## 这个项目是什么
 
-抓取并归档「探月 KittenN」（儿童编程工具）的离线包构建产物，并提供**版本穿越**：用任意历史版本的资源哈希，拼出 CDN 地址，在浏览器里跑旧版本前端。除自动更新的 1.8.x 外，`web/achieves/` 里还手工归档了 `dev-cdn-common` 上残留的 0.1.0~1.5.5 旧版本（路径与 JS 内部版本不一致，见 `docs/legacy-versions.md`）。
+抓取并归档「探月 KittenN」（儿童编程工具）的离线包构建产物，并提供**版本穿越**：用任意历史版本的资源哈希，拼出 CDN 地址，在浏览器里跑旧版本前端。除自动更新的 1.8.x 外，`web/achieves/` 里还手工归档了 `dev-cdn-common` 上残留的 0.1.0~1.5.5 旧版本（归档名统一用路径版本，见 `docs/legacy-versions.md`）。
 
 - 上游接口：`https://api-creation.codemao.cn/common/config/offline-package-search?project_name=tanyue_kn&env=production`
 - 资源 CDN 根：`https://creation.bcmcdn.com/neko/web/release`（`web/loader.js` 中的 `PUBLIC_PATH` 常量）
@@ -49,7 +49,7 @@ docs/                     版本比对与调研文档 + 比对脚本（不是站
   tools/                  可复用的比包脚本（zh_diff / split_modules / locate_string / token_diff）
 ```
 
-> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/versions-1.8.57.md` 是单版本总结（**网页端关键词识别**：本地 onnx 模型 / 后端 WebSocket 双引擎、共享麦克风采音、56 组拼音词表；另含版本更新公告服务端化。附录里沉淀了「模块 id 可能写成 `48e3`」「模块 id 会被复用」「用 Jaccard 相似度配对重编号模块」三条方法）；`docs/versions-1.8.58.md` 是单版本总结（**舞台加载/渲染诊断埋点**：新模块 `20226` 收集资源缺失与纹理失败、40s 超时、Pixi/WebGL viewport 异常快照；`17341` 的 `loadStageFromBcm` 接入加载跟踪，`87020` 挂 WebGL 上下文与可见性事件；无文案/UI 变化）；`docs/versions-1.8.59.md` 是单版本总结（**契约签署弹窗重写 + 懒加载 chunk 重排**：`CodemaoAgreement` 从 `catui2` chunk 的 CUI 实现迁到 antd Modal + React 18 `createRoot`，接口收进主包 `23092.MG`，`505→8122` 改名、新增 `2721`、删除 `501`/`1682`、`370` 仅模块重编号；文案与流程不变）；`docs/versions-1.8.60.md` 是单版本总结（**移动端舞台健壮性 + 引导诊断埋点**：StageCore `_D` 重绘看门狗、`stage_init` viewport 同步 `stage_viewport_sync`、WebGL1 `vertexArrayObject` 恢复；主包 `20226` 拆成 `93797`（舞台日志+`k5`）/`52693`（render 诊断），`87020→54432`；SDK `getNewWorkMode` iOS `netWorkMode` 兜底；懒加载 chunk `1742` 的引导步骤机 `23053` 全量 `guide_diagnostic` 上报且缺选项不再 throw，`3586` 新增 `77036` 引导诊断工具、`24779` 定位失败守卫、`69513` 重置/原生重做失败上报）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）；`docs/api-proxy.md` 是 **API 同源代理** 的设计说明（为什么必须代理、路由格式、白名单、剥了哪些头、已知边界）；`docs/legacy-versions.md` 是 **0.1.0~1.5.5 旧版 CDN 存档** 的路径→内部版本映射表与旧版 verdata 结构说明。这几份可以直接当「查具体开关 / 查 SDK 用法 / 查代理行为 / 查旧版映射」的手册用。
+> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/versions-1.8.57.md` 是单版本总结（**网页端关键词识别**：本地 onnx 模型 / 后端 WebSocket 双引擎、共享麦克风采音、56 组拼音词表；另含版本更新公告服务端化。附录里沉淀了「模块 id 可能写成 `48e3`」「模块 id 会被复用」「用 Jaccard 相似度配对重编号模块」三条方法）；`docs/versions-1.8.58.md` 是单版本总结（**舞台加载/渲染诊断埋点**：新模块 `20226` 收集资源缺失与纹理失败、40s 超时、Pixi/WebGL viewport 异常快照；`17341` 的 `loadStageFromBcm` 接入加载跟踪，`87020` 挂 WebGL 上下文与可见性事件；无文案/UI 变化）；`docs/versions-1.8.59.md` 是单版本总结（**契约签署弹窗重写 + 懒加载 chunk 重排**：`CodemaoAgreement` 从 `catui2` chunk 的 CUI 实现迁到 antd Modal + React 18 `createRoot`，接口收进主包 `23092.MG`，`505→8122` 改名、新增 `2721`、删除 `501`/`1682`、`370` 仅模块重编号；文案与流程不变）；`docs/versions-1.8.60.md` 是单版本总结（**移动端舞台健壮性 + 引导诊断埋点**：StageCore `_D` 重绘看门狗、`stage_init` viewport 同步 `stage_viewport_sync`、WebGL1 `vertexArrayObject` 恢复；主包 `20226` 拆成 `93797`（舞台日志+`k5`）/`52693`（render 诊断），`87020→54432`；SDK `getNewWorkMode` iOS `netWorkMode` 兜底；懒加载 chunk `1742` 的引导步骤机 `23053` 全量 `guide_diagnostic` 上报且缺选项不再 throw，`3586` 新增 `77036` 引导诊断工具、`24779` 定位失败守卫、`69513` 重置/原生重做失败上报）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）；`docs/api-proxy.md` 是 **API 同源代理** 的设计说明（为什么必须代理、路由格式、白名单、剥了哪些头、已知边界）；`docs/legacy-versions.md` 是 **0.1.0~1.5.5 旧版 CDN 存档** 的路径版本映射与旧版 verdata 结构说明。这几份可以直接当「查具体开关 / 查 SDK 用法 / 查代理行为 / 查旧版映射」的手册用。
 
 ## 数据流
 
@@ -69,7 +69,7 @@ web/index.html + launcher.js          web/loader.js
 
 关键点：**`web/verdata.js` 是唯一版本数据源**。`loader.js` 里不再有内联数据，`download.js` 也从它读取。新增版本只改这一个文件（通过 `extract.js` 生成）。
 
-旧版（0.x/1.x）产物文件名与现代完全不同（`commons` / `vendor` / `blink` / `crc_stage_heart` / `pixi` / `ui_lib`…，且 0.7~1.2.x 的 `main.*.js` 只是 5KB runtime，版本模块 `4147` 在 `commons` 里）。所以 `verdata.js` 里现代条目仍是 6 个 hash 字段，旧版条目额外保存完整 `scripts` / `styles` 绝对 URL（必要时有 `flags`）；`loader.js` 检测到 `scripts` 数组就走旧版分支，直接按清单输出 `<script defer>` 和 `<link rel="stylesheet">`。`extract.js` **只有 6 个现代字段凑齐才按现代 hash 解析**，否则写 legacy 清单，避免旧版只抠到 `jsMain/cssMain` 后被 loader 用新版本哈希补齐而加载错文件。详见 `docs/legacy-versions.md`。
+旧版（0.x/1.x）产物文件名与现代完全不同（`commons` / `vendor` / `blink` / `crc_stage_heart` / `pixi` / `ui_lib`…，且 0.7~1.2.x 的 `main.*.js` 只是 5KB runtime，版本模块 `4147` 在 `commons` 里）。所以 `verdata.js` 里现代条目仍是 6 个 hash 字段，旧版条目额外保存完整 `scripts` / `styles` 绝对 URL（必要时有 `flags`、`initLoading`）。`loader.js` 检测到 `scripts` 数组就走旧版分支，直接按清单输出 `<script defer>` 和 `<link rel="stylesheet">`。`extract.js` **只有 6 个现代字段凑齐才按现代 hash 解析**，否则写 legacy 清单，避免旧版只抠到 `jsMain/cssMain` 后被 loader 用新版本哈希补齐而加载错文件。详见 `docs/legacy-versions.md`。
 
 接口侧另有一条独立链路（和版本数据无关）：
 
@@ -99,7 +99,7 @@ node extract.js --stdout                         # 只看结果不写文件
 node extract.js web/achieves web/verdata.js --report CHANGES.txt
 node download.js                                 # 下载 verdata.js 里缺失的静态资源
 
-# 归档旧版 CDN 页面（旧版路径版本可能 ≠ JS 内部版本，先取 js 里 4147 / 83172 的 i8 作为文件名）
+# 归档旧版 CDN 页面（归档名统一用路径版本；JS 里 4147 / 83172 的 i8 只用于核对）
 curl -s -A 'Mozilla/5.0' "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/editor/index.html"
 node extract.js --report changes.txt && node download.js
 
@@ -193,9 +193,9 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
     - 主动消息频控：每群每天最多 1000 条、每分钟 20 条（本项目 6 小时一次，远低于限额）；用户可在客户端关闭「允许主动发送」，关了会 40034105。群消息的 `group_openid` 每个机器人不同、且没有查询群的接口，只能从事件拿：`node docs/tools/qq_group_openid.mjs`（需本机 Node ≥ 22，读 `QQ_BOT_APPID` / `QQ_BOT_SECRET`，连网关后到目标群 @机器人 发一句话即打印并退出），或从 `GROUP_AT_MESSAGE_CREATE` / `GROUP_ADD_ROBOT` 事件体的 `d.group_openid` 取。
     - 三个 Secret `QQ_BOT_APPID` / `QQ_BOT_SECRET` / `QQ_GROUP_OPENID` 缺任一或发送失败只打 `::warning::` 并退出 0，不让归档任务变红，也不会阻塞后面的 Issue 创建。
 
-28. **旧版 CDN 路径版本 ≠ JS 内嵌版本**：`dev-cdn-common` 的旧版页面在 `/neko/web/<path>/editor/index.html`（0.1.0/0.2.0/0.5.0 只有 `/index.html`）。应用版本优先取模块 `4147` 的 `i8`（0.7.0 起，0.7~1.2.x 在 `commons.*.js`，1.2.2 起才回到 `main.*.js`）；早期没有 4147，只能取 `83172`（Codemao Stage；`47188` 是 Blink）的 `i8`：`0.2.0 → 0.6.1-8`、`0.6.0 → 0.6.1-9`。`0.5.0`/`0.6.1` 的 JS 版本同为 `0.6.1-9`，为避免覆盖 `0.6.0` 归档用路径名保留（`0.5.0`/`0.6.1`）；`0.1.0` JS 内无版本号，用 `0.1.0`。全部映射见 `docs/legacy-versions.md`。
+28. **旧版归档名统一用 CDN 路径版本，不要拿 JS 内部版本命名**：`dev-cdn-common` 的旧版页面在 `/neko/web/<path>/editor/index.html`（0.1.0/0.2.0/0.5.0 只有 `/index.html`）。JS 里应用版本优先取模块 `4147` 的 `i8`（0.7.0 起，0.7~1.2.x 在 `commons.*.js`，1.2.2 起才回到 `main.*.js`）；早期没有 4147，只能取 `83172`（Codemao Stage；`47188` 是 Blink）的 `i8`，得到 `0.2.0 → 0.6.1-8`、`0.6.0 → 0.6.1-9`，而 `0.5.0`/`0.6.1` 也是 `0.6.1-9`——拿它命名会撞名覆盖，所以全部按路径版本落盘（`0.1.0` 的 JS 里没有版本号）。全部映射见 `docs/legacy-versions.md`。
 29. **不要用现代 loader 的「缺字段就向相邻版本回溯哈希」逻辑套旧版**：旧版 `0.1.0/0.6.1/0.7.2…0.10.2` 只有 `base/main` 两个脚本，若被当成现代条目会把 `main-vendors/crc_libs` 从 1.8.x 借过来，页面直接报错。`extract.js` 判定现代必须 6 个字段齐全，否则写 `scripts/styles`（绝对 URL）；`loader.js` 见到 `scripts` 数组走旧版分支。`download.js` 对旧版条目也只按 `scripts/styles` 原 URL 下载，不能再用 `release` 根拼地址。旧版资源在 `dev-cdn-common.codemao.cn` / `dev-cdn-common.bcmcdn.com` 两个域名下，懒加载 chunk 靠 bundle 自带的 `publicPath` 回原路径，别改写 URL。
-30. **旧版特殊全局开关只在归档页内联脚本里**：目前只有 `1.5.0` 需要 `window.__USE_IMAGE_MAKER__ = true`，由 `extract.js` 提取进 `flags`、`loader.js` 输出；其余旧版会自己在运行时重算 `__IS_MOBILE__/__IS_PC__`，loader 预设无害。旧版 `0.1.0` 页面标题是 `Chat`（早期原型），仍按原路径归档。
+30. **旧版特殊全局开关只在归档页内联脚本里**：目前只有 `1.5.0` 需要 `window.__USE_IMAGE_MAKER__ = true`，由 `extract.js` 提取进 `flags`、`loader.js` 输出；其余旧版会自己在运行时重算 `__IS_MOBILE__/__IS_PC__`，loader 预设无害。旧版 `0.1.0` 页面标题是 `Chat`（早期原型），仍按原路径归档。另外 **1.2.2 之前的旧版没有 `#init-loading` 及其移除逻辑**，loader 不能给它们注入加载动画/GIF，否则遮罩永远盖住页面；`extract.js` 用 `initLoading: true` 标记归档页原本含 `id="init-loading"`（1.2.2 起），`loader.js` 只对现代版本和带此标记的旧版输出加载 UI。
 
 ## 比对两个版本的更新内容
 

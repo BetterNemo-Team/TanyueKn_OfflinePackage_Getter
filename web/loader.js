@@ -121,6 +121,42 @@
     let assetStyles;
     let legacyFlags = "";
 
+    /**
+     * 1.2.2 之前的旧版没有 #init-loading 节点与移除逻辑，注入加载动画会一直盖住页面；
+     * 只给现代版本和归档页原本就带 init-loading 的旧版（verdata.initLoading）输出加载 UI。
+     */
+    const showLoading = !isLegacy || verEntry.initLoading === true;
+    const loadingMarkup = showLoading
+        ? `    <div id="init-loading" class="loadingWrapper">
+        <div class="loadingAnimation"></div>
+        <div id="loading-text"></div>
+    </div>`
+        : "";
+    const loadingScript = showLoading
+        ? `<script>!(function () {
+        if (__IS_PC__) {
+            var loadingDiv = document.querySelector(
+                '#init-loading .loadingAnimation'
+            );
+            var img = document.createElement('img');
+            img.src =
+                'loading.gif';
+            loadingDiv.appendChild(img);
+
+            var messages = {
+                'zh-cn': { 'loading.text': '正在努力加载中...' },
+                'en-us': { 'loading.text': 'Loading, please wait...' },
+                'fr-fr': {
+                    'loading.text': 'Chargement en cours, veuillez patienter...',
+                },
+            };
+            var language = localStorage.getItem('APP_LANGUAGE') || 'zh-cn';
+            document.getElementById('loading-text').innerText =
+                messages[language]['loading.text'];
+        }
+    })();</script>`
+        : "";
+
     if (isLegacy) {
         assetScripts = verEntry.scripts
             .map((url) => `<script defer="defer" src="${escapeAttr(url)}"></script>`)
@@ -317,33 +353,9 @@ ${legacyFlags}
 
 <body>
     <div id="root"></div>
-    <div id="init-loading" class="loadingWrapper">
-        <div class="loadingAnimation"></div>
-        <div id="loading-text"></div>
-    </div>
+${loadingMarkup}
 </body>
-<script>!(function () {
-        if (__IS_PC__) {
-            var loadingDiv = document.querySelector(
-                '#init-loading .loadingAnimation'
-            );
-            var img = document.createElement('img');
-            img.src =
-                'loading.gif';
-            loadingDiv.appendChild(img);
-
-            var messages = {
-                'zh-cn': { 'loading.text': '正在努力加载中...' },
-                'en-us': { 'loading.text': 'Loading, please wait...' },
-                'fr-fr': {
-                    'loading.text': 'Chargement en cours, veuillez patienter...',
-                },
-            };
-            var language = localStorage.getItem('APP_LANGUAGE') || 'zh-cn';
-            document.getElementById('loading-text').innerText =
-                messages[language]['loading.text'];
-        }
-    })();</script>
+${loadingScript}
 
 </html>`);
 })();

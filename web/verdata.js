@@ -222,6 +222,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/css/vendor.4569ef02.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/css/main.9df0f94d.css",
     ],
+    initLoading: true,
   },
   "1.5.4": {
     jsMain: "90f3e1c5",
@@ -248,6 +249,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/css/main-components.e1612987.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/css/main.06a44bda.css",
     ],
+    initLoading: true,
   },
   "1.5.3": {
     jsMain: "385a8c0e",
@@ -264,6 +266,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/css/vendor.43f882b0.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/css/main.cf5b4a36.css",
     ],
+    initLoading: true,
   },
   "1.5.2": {
     jsMain: "8bdb2df4",
@@ -280,6 +283,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/css/vendor.5d5caa59.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/css/main.10774310.css",
     ],
+    initLoading: true,
   },
   "1.5.0": {
     jsMain: "8911dc37",
@@ -297,6 +301,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.0/static/css/main.1a6c18d0.css",
     ],
     flags: {"__USE_IMAGE_MAKER__":true},
+    initLoading: true,
   },
   "1.4.3": {
     jsMain: "55f8f8e2",
@@ -313,6 +318,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/css/vendor.dcc05c52.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/css/main.90f1ba05.css",
     ],
+    initLoading: true,
   },
   "1.4.2": {
     jsMain: "12f46bb2",
@@ -329,6 +335,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/css/vendor.d6d6d905.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/css/main.ffcf4b6b.css",
     ],
+    initLoading: true,
   },
   "1.4.1": {
     jsMain: "697f3a98",
@@ -345,6 +352,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/css/vendor.cd7802ab.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/css/main.60122a43.css",
     ],
+    initLoading: true,
   },
   "1.4.0": {
     jsMain: "3c6edd63",
@@ -361,6 +369,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/css/vendor.19b0f78c.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/css/main.b4d23807.css",
     ],
+    initLoading: true,
   },
   "1.3.8": {
     jsMain: "f8b099a1",
@@ -377,6 +386,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/css/vendor.798e973f.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/css/main.bfda3cae.css",
     ],
+    initLoading: true,
   },
   "1.3.7": {
     jsMain: "076d6b6f",
@@ -393,6 +403,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/css/vendor.79717340.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/css/main.1d363082.css",
     ],
+    initLoading: true,
   },
   "1.3.5": {
     jsMain: "4c3ebca1",
@@ -409,6 +420,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/css/vendor.93dc0d89.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/css/main.00955051.css",
     ],
+    initLoading: true,
   },
   "1.3.4": {
     jsMain: "449da652",
@@ -425,6 +437,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/css/vendor.c78f3848.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/css/main.04e7d528.css",
     ],
+    initLoading: true,
   },
   "1.3.3": {
     jsMain: "469774c8",
@@ -441,6 +454,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/css/vendor.d0169b6b.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/css/main.b0128cbb.css",
     ],
+    initLoading: true,
   },
   "1.3.1": {
     jsMain: "f7ad68e1",
@@ -457,6 +471,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/css/vendor.2def67cf.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/css/main.491f1f16.css",
     ],
+    initLoading: true,
   },
   "1.2.5": {
     jsMain: "67e388fc",
@@ -515,6 +530,7 @@ window.verData = {
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/css/vendor.834ecf27.css",
       "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/css/main.f127ce42.css",
     ],
+    initLoading: true,
   },
   "1.2.1": {
     jsMain: "396b864b",
@@ -894,31 +910,6 @@ window.verData = {
       "https://dev-cdn-common.codemao.cn/neko/web/0.7.0/static/css/main.b619ee3c.css",
     ],
   },
-  "0.6.1-9": {
-    jsMain: "401f97b6",
-    jsBase: "e435e272",
-    cssMain: "6935b236",
-    cssBase: "be9a05a6",
-    scripts: [
-      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/base.e435e272.js",
-      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/commons.bb721194.js",
-      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/main.401f97b6.js",
-    ],
-    styles: [
-      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/css/base.be9a05a6.css",
-      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/css/main.6935b236.css",
-    ],
-  },
-  "0.6.1-8": {
-    jsMain: "be3d7f36",
-    cssMain: "d2e87b0e",
-    scripts: [
-      "https://dev-cdn-common.codemao.cn/neko/web/0.2.0/static/js/main.be3d7f36.js",
-    ],
-    styles: [
-      "https://dev-cdn-common.codemao.cn/neko/web/0.2.0/static/css/main.d2e87b0e.css",
-    ],
-  },
   "0.6.1": {
     jsMain: "d1c70273",
     jsBase: "ee09d0f1",
@@ -931,6 +922,21 @@ window.verData = {
     styles: [
       "https://dev-cdn-common.codemao.cn/neko/web/0.6.1/static/css/base.d3353350.css",
       "https://dev-cdn-common.codemao.cn/neko/web/0.6.1/static/css/main.b3d8a855.css",
+    ],
+  },
+  "0.6.0": {
+    jsMain: "401f97b6",
+    jsBase: "e435e272",
+    cssMain: "6935b236",
+    cssBase: "be9a05a6",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/base.e435e272.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/commons.bb721194.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/main.401f97b6.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/css/base.be9a05a6.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/css/main.6935b236.css",
     ],
   },
   "0.5.0": {
@@ -946,6 +952,16 @@ window.verData = {
     styles: [
       "https://dev-cdn-common.codemao.cn/neko/web/0.5.0/static/css/base.7b4c931c.css",
       "https://dev-cdn-common.codemao.cn/neko/web/0.5.0/static/css/main.36bd2aea.css",
+    ],
+  },
+  "0.2.0": {
+    jsMain: "be3d7f36",
+    cssMain: "d2e87b0e",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.2.0/static/js/main.be3d7f36.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.2.0/static/css/main.d2e87b0e.css",
     ],
   },
   "0.1.0": {
