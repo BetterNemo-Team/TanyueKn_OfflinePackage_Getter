@@ -207,4 +207,755 @@ window.verData = {
     cssMain: "7f802898",
     cssBase: "f1aba849",
   },
+  "1.5.5": {
+    jsMain: "58823e26",
+    jsBase: "07bf58c0",
+    cssMain: "9df0f94d",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/js/base.07bf58c0.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/js/crc_stage_heart.597c18ca.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/js/blink.20f34231.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/js/vendor.30760060.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/js/main.58823e26.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/css/vendor.4569ef02.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.5/static/css/main.9df0f94d.css",
+    ],
+  },
+  "1.5.4": {
+    jsMain: "90f3e1c5",
+    jsVendors: "f173245e",
+    jsBase: "52c6fe12",
+    cssMain: "06a44bda",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/base.52c6fe12.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/pixi.81370ee9.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/ui_lib.3a51ad3c.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/sentry.e9f493b2.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/crc_heart.0653a974.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/crc_stage.e52f2abd.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/images.763c1a95.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/blink.20f34231.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/IconFontSvg.87a40cd3.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/main-vendors.f173245e.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/main-components.a9b4e17c.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/main-common.f5e1139c.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/js/main.90f3e1c5.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/css/ui_lib.068c2c04.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/css/main-components.e1612987.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.4/static/css/main.06a44bda.css",
+    ],
+  },
+  "1.5.3": {
+    jsMain: "385a8c0e",
+    jsBase: "07bf58c0",
+    cssMain: "cf5b4a36",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/js/base.07bf58c0.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/js/crc_stage_heart.597c18ca.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/js/blink.20f34231.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/js/vendor.be8ba436.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/js/main.385a8c0e.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/css/vendor.43f882b0.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.3/static/css/main.cf5b4a36.css",
+    ],
+  },
+  "1.5.2": {
+    jsMain: "8bdb2df4",
+    jsBase: "07bf58c0",
+    cssMain: "10774310",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/js/base.07bf58c0.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/js/crc_stage_heart.597c18ca.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/js/blink.20f34231.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/js/vendor.10779f5e.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/js/main.8bdb2df4.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/css/vendor.5d5caa59.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.2/static/css/main.10774310.css",
+    ],
+  },
+  "1.5.0": {
+    jsMain: "8911dc37",
+    jsBase: "abf4e840",
+    cssMain: "1a6c18d0",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.0/static/js/base.abf4e840.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.0/static/js/crc_stage_heart.597c18ca.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.0/static/js/blink.20f34231.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.0/static/js/vendor.714aa8c3.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.0/static/js/main.8911dc37.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.0/static/css/vendor.3811c624.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.5.0/static/css/main.1a6c18d0.css",
+    ],
+    flags: {"__USE_IMAGE_MAKER__":true},
+  },
+  "1.4.3": {
+    jsMain: "55f8f8e2",
+    jsBase: "e6f6d871",
+    cssMain: "90f1ba05",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/js/base.e6f6d871.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/js/crc_stage_heart.ec476fb7.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/js/blink.993e56ac.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/js/vendor.37dce23b.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/js/main.55f8f8e2.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/css/vendor.dcc05c52.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.3/static/css/main.90f1ba05.css",
+    ],
+  },
+  "1.4.2": {
+    jsMain: "12f46bb2",
+    jsBase: "e6f6d871",
+    cssMain: "ffcf4b6b",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/js/base.e6f6d871.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/js/crc_stage_heart.ec476fb7.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/js/blink.993e56ac.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/js/vendor.70afc67e.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/js/main.12f46bb2.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/css/vendor.d6d6d905.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.2/static/css/main.ffcf4b6b.css",
+    ],
+  },
+  "1.4.1": {
+    jsMain: "697f3a98",
+    jsBase: "e6f6d871",
+    cssMain: "60122a43",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/js/base.e6f6d871.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/js/crc_stage_heart.ec476fb7.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/js/blink.993e56ac.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/js/vendor.70afc67e.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/js/main.697f3a98.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/css/vendor.cd7802ab.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.1/static/css/main.60122a43.css",
+    ],
+  },
+  "1.4.0": {
+    jsMain: "3c6edd63",
+    jsBase: "07bf58c0",
+    cssMain: "b4d23807",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/js/base.07bf58c0.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/js/crc_stage_heart.597c18ca.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/js/blink.20f34231.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/js/vendor.989e8fed.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/js/main.3c6edd63.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/css/vendor.19b0f78c.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.4.0/static/css/main.b4d23807.css",
+    ],
+  },
+  "1.3.8": {
+    jsMain: "f8b099a1",
+    jsBase: "f290c3ee",
+    cssMain: "bfda3cae",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/js/base.f290c3ee.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/js/crc_stage_heart.79308b55.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/js/blink.41024693.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/js/vendor.bd7dc3ba.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/js/main.f8b099a1.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/css/vendor.798e973f.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.8/static/css/main.bfda3cae.css",
+    ],
+  },
+  "1.3.7": {
+    jsMain: "076d6b6f",
+    jsBase: "16f4f20e",
+    cssMain: "1d363082",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/js/base.16f4f20e.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/js/crc_stage_heart.79308b55.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/js/blink.637c69e1.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/js/vendor.f1919620.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/js/main.076d6b6f.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/css/vendor.79717340.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.7/static/css/main.1d363082.css",
+    ],
+  },
+  "1.3.5": {
+    jsMain: "4c3ebca1",
+    jsBase: "f290c3ee",
+    cssMain: "00955051",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/js/base.f290c3ee.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/js/crc_stage_heart.79308b55.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/js/blink.41024693.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/js/vendor.4dac664a.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/js/main.4c3ebca1.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/css/vendor.93dc0d89.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.5/static/css/main.00955051.css",
+    ],
+  },
+  "1.3.4": {
+    jsMain: "449da652",
+    jsBase: "f290c3ee",
+    cssMain: "04e7d528",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/js/base.f290c3ee.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/js/crc_stage_heart.79308b55.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/js/blink.41024693.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/js/vendor.f8aa4179.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/js/main.449da652.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/css/vendor.c78f3848.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.4/static/css/main.04e7d528.css",
+    ],
+  },
+  "1.3.3": {
+    jsMain: "469774c8",
+    jsBase: "f290c3ee",
+    cssMain: "b0128cbb",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/js/base.f290c3ee.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/js/crc_stage_heart.51a752d3.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/js/blink.a5aa0e70.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/js/vendor.2b59185a.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/js/main.469774c8.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/css/vendor.d0169b6b.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.3/static/css/main.b0128cbb.css",
+    ],
+  },
+  "1.3.1": {
+    jsMain: "f7ad68e1",
+    jsBase: "f290c3ee",
+    cssMain: "491f1f16",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/js/base.f290c3ee.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/js/crc_stage_heart.51a752d3.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/js/blink.53611690.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/js/vendor.1302d081.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/js/main.f7ad68e1.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/css/vendor.2def67cf.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.3.1/static/css/main.491f1f16.css",
+    ],
+  },
+  "1.2.5": {
+    jsMain: "67e388fc",
+    jsBase: "da09228d",
+    cssBase: "00351eda",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.5/static/js/base.da09228d.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.5/static/js/commons.7c43c0e7.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.5/static/js/main.67e388fc.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.5/static/css/base.00351eda.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.5/static/css/commons.ed451237.css",
+    ],
+  },
+  "1.2.4": {
+    jsMain: "400938dd",
+    jsBase: "63a7f7e3",
+    cssBase: "0affa308",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.4/static/js/base.63a7f7e3.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.4/static/js/commons.2a48e49c.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.4/static/js/main.400938dd.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.4/static/css/base.0affa308.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.4/static/css/commons.abfd01b8.css",
+    ],
+  },
+  "1.2.3": {
+    jsMain: "934c8f4b",
+    jsBase: "63a7f7e3",
+    cssBase: "0affa308",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.3/static/js/base.63a7f7e3.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.3/static/js/commons.7b890cb9.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.3/static/js/main.934c8f4b.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.3/static/css/base.0affa308.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.3/static/css/commons.e3811214.css",
+    ],
+  },
+  "1.2.2": {
+    jsMain: "abc8764a",
+    jsBase: "3396a558",
+    cssMain: "f127ce42",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/js/base.3396a558.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/js/crc_stage_heart.50ec702c.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/js/blink.5ff9f3c4.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/js/vendor.d63819dd.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/js/main.abc8764a.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/css/vendor.834ecf27.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.2/static/css/main.f127ce42.css",
+    ],
+  },
+  "1.2.1": {
+    jsMain: "396b864b",
+    jsBase: "92ef324f",
+    cssBase: "0affa308",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.1/static/js/base.92ef324f.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.1/static/js/commons.73848ecf.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.1/static/js/main.396b864b.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.1/static/css/base.0affa308.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.1/static/css/commons.d65b6150.css",
+    ],
+  },
+  "1.2.0": {
+    jsMain: "dec757b3",
+    jsBase: "275fffcb",
+    cssBase: "0affa308",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.0/static/js/base.275fffcb.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.0/static/js/commons.f8e7a6af.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.0/static/js/main.dec757b3.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.0/static/css/base.0affa308.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.2.0/static/css/commons.2ddd3cc0.css",
+    ],
+  },
+  "1.1.1": {
+    jsMain: "097729c2",
+    jsBase: "3269818b",
+    cssBase: "de6e21d4",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.1/static/js/base.3269818b.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.1/static/js/commons.9811960e.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.1/static/js/main.097729c2.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.1/static/css/base.de6e21d4.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.1/static/css/commons.2ffec884.css",
+    ],
+  },
+  "1.1.0": {
+    jsMain: "138f0ef7",
+    jsBase: "e9653ee9",
+    cssBase: "0affa308",
+    scripts: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.0/static/js/base.e9653ee9.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.0/static/js/commons.d9070783.js",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.0/static/js/main.138f0ef7.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.0/static/css/base.0affa308.css",
+      "https://dev-cdn-common.bcmcdn.com/neko/web/1.1.0/static/css/commons.486eb02e.css",
+    ],
+  },
+  "1.0.0": {
+    jsMain: "a89e31d9",
+    jsBase: "f737a141",
+    cssBase: "56bf8ced",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/1.0.0/static/js/base.f737a141.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/1.0.0/static/js/commons.70d26e56.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/1.0.0/static/js/main.a89e31d9.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/1.0.0/static/css/base.56bf8ced.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/1.0.0/static/css/commons.291d84b8.css",
+    ],
+  },
+  "0.15.1": {
+    jsMain: "06bc0a76",
+    jsBase: "af56873b",
+    cssBase: "d1bcaed9",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.15.1/static/js/base.af56873b.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.15.1/static/js/commons.cf220530.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.15.1/static/js/main.06bc0a76.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.15.1/static/css/base.d1bcaed9.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.15.1/static/css/commons.a58dbc91.css",
+    ],
+  },
+  "0.14.0": {
+    jsMain: "95ffb571",
+    jsBase: "af56873b",
+    cssBase: "d1bcaed9",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.14.0/static/js/base.af56873b.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.14.0/static/js/commons.cd636cf8.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.14.0/static/js/main.95ffb571.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.14.0/static/css/base.d1bcaed9.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.14.0/static/css/commons.6e178d13.css",
+    ],
+  },
+  "0.13.0": {
+    jsMain: "b2c406db",
+    jsBase: "03937186",
+    cssMain: "fe8e364b",
+    cssBase: "d1bcaed9",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.13.0/static/js/base.03937186.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.13.0/static/js/commons.b7f042fc.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.13.0/static/js/main.b2c406db.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.13.0/static/css/base.d1bcaed9.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.13.0/static/css/commons.4e440713.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.13.0/static/css/main.fe8e364b.css",
+    ],
+  },
+  "0.12.2": {
+    jsMain: "3a88a74a",
+    jsBase: "03937186",
+    cssMain: "96d5e393",
+    cssBase: "d1bcaed9",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.2/static/js/base.03937186.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.2/static/js/commons.5912df38.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.2/static/js/main.3a88a74a.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.2/static/css/base.d1bcaed9.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.2/static/css/commons.0f69952a.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.2/static/css/main.96d5e393.css",
+    ],
+  },
+  "0.12.1": {
+    jsMain: "c15e1735",
+    jsBase: "03937186",
+    cssMain: "aa90082a",
+    cssBase: "d1bcaed9",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.1/static/js/base.03937186.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.1/static/js/commons.8646a4ba.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.1/static/js/main.c15e1735.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.1/static/css/base.d1bcaed9.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.1/static/css/commons.ee1f53b9.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.1/static/css/main.aa90082a.css",
+    ],
+  },
+  "0.12.0": {
+    jsMain: "8c2dd1f3",
+    jsBase: "03937186",
+    cssMain: "7849b756",
+    cssBase: "d1bcaed9",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.0/static/js/base.03937186.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.0/static/js/commons.ba97acd5.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.0/static/js/main.8c2dd1f3.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.0/static/css/base.d1bcaed9.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.0/static/css/commons.b2dc0e7b.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.12.0/static/css/main.7849b756.css",
+    ],
+  },
+  "0.11.0": {
+    jsMain: "1fb85ab9",
+    jsBase: "03937186",
+    cssMain: "ec1ae12f",
+    cssBase: "d1bcaed9",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.11.0/static/js/base.03937186.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.11.0/static/js/commons.02443eb3.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.11.0/static/js/main.1fb85ab9.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.11.0/static/css/base.d1bcaed9.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.11.0/static/css/commons.e1c84320.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.11.0/static/css/main.ec1ae12f.css",
+    ],
+  },
+  "0.10.2": {
+    jsMain: "6d6cc0c7",
+    jsBase: "eb38c3a6",
+    cssMain: "d64c100b",
+    cssBase: "07b75fe8",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.10.2/static/js/base.eb38c3a6.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.10.2/static/js/main.6d6cc0c7.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.10.2/static/css/base.07b75fe8.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.10.2/static/css/main.d64c100b.css",
+    ],
+  },
+  "0.10.0": {
+    jsMain: "9467f20a",
+    jsBase: "eb38c3a6",
+    cssMain: "f7702078",
+    cssBase: "07b75fe8",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.10.0/static/js/base.eb38c3a6.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.10.0/static/js/main.9467f20a.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.10.0/static/css/base.07b75fe8.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.10.0/static/css/main.f7702078.css",
+    ],
+  },
+  "0.9.1": {
+    jsMain: "8afb0886",
+    jsBase: "eb38c3a6",
+    cssMain: "cb99b336",
+    cssBase: "07b75fe8",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.9.1/static/js/base.eb38c3a6.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.9.1/static/js/main.8afb0886.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.9.1/static/css/base.07b75fe8.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.9.1/static/css/main.cb99b336.css",
+    ],
+  },
+  "0.9.0": {
+    jsMain: "82039b13",
+    jsBase: "eb38c3a6",
+    cssMain: "1dbe6406",
+    cssBase: "b0db6d36",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.9.0/static/js/base.eb38c3a6.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.9.0/static/js/main.82039b13.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.9.0/static/css/base.b0db6d36.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.9.0/static/css/main.1dbe6406.css",
+    ],
+  },
+  "0.8.5": {
+    jsMain: "9dc05118",
+    jsBase: "8da176f4",
+    cssMain: "597469fe",
+    cssBase: "b1abbb48",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.5/static/js/base.8da176f4.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.5/static/js/main.9dc05118.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.5/static/css/base.b1abbb48.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.5/static/css/main.597469fe.css",
+    ],
+  },
+  "0.8.4": {
+    jsMain: "44160951",
+    jsBase: "8da176f4",
+    cssMain: "1096bf8a",
+    cssBase: "b1abbb48",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.4/static/js/base.8da176f4.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.4/static/js/main.44160951.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.4/static/css/base.b1abbb48.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.4/static/css/main.1096bf8a.css",
+    ],
+  },
+  "0.8.3": {
+    jsMain: "d5506af3",
+    jsBase: "8da176f4",
+    cssMain: "8eedacd7",
+    cssBase: "b1abbb48",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.3/static/js/base.8da176f4.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.3/static/js/main.d5506af3.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.3/static/css/base.b1abbb48.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.3/static/css/main.8eedacd7.css",
+    ],
+  },
+  "0.8.2": {
+    jsMain: "0f11efbb",
+    jsBase: "48ca2b42",
+    cssMain: "1d3e992d",
+    cssBase: "606aa2b8",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.2/static/js/base.48ca2b42.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.2/static/js/main.0f11efbb.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.2/static/css/base.606aa2b8.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.2/static/css/main.1d3e992d.css",
+    ],
+  },
+  "0.8.1": {
+    jsMain: "47890bb7",
+    jsBase: "48ca2b42",
+    cssMain: "ecdb0f9a",
+    cssBase: "606aa2b8",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.1/static/js/base.48ca2b42.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.1/static/js/main.47890bb7.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.1/static/css/base.606aa2b8.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.1/static/css/main.ecdb0f9a.css",
+    ],
+  },
+  "0.8.0": {
+    jsMain: "b1e79142",
+    jsBase: "48ca2b42",
+    cssMain: "3205c543",
+    cssBase: "606aa2b8",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.0/static/js/base.48ca2b42.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.0/static/js/main.b1e79142.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.0/static/css/base.606aa2b8.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.8.0/static/css/main.3205c543.css",
+    ],
+  },
+  "0.7.3": {
+    jsMain: "8b284b5a",
+    jsBase: "48ca2b42",
+    cssMain: "9305028f",
+    cssBase: "606aa2b8",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.3/static/js/base.48ca2b42.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.3/static/js/main.8b284b5a.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.3/static/css/base.606aa2b8.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.3/static/css/main.9305028f.css",
+    ],
+  },
+  "0.7.2": {
+    jsMain: "fcadb067",
+    jsBase: "55d07f1a",
+    cssMain: "7a703d51",
+    cssBase: "606aa2b8",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.2/static/js/base.55d07f1a.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.2/static/js/main.fcadb067.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.2/static/css/base.606aa2b8.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.2/static/css/main.7a703d51.css",
+    ],
+  },
+  "0.7.1": {
+    jsMain: "cb17774d",
+    jsBase: "293c8432",
+    cssMain: "f446e9cb",
+    cssBase: "4cbe7c37",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.1/static/js/base.293c8432.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.1/static/js/commons.510275d7.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.1/static/js/main.cb17774d.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.1/static/css/base.4cbe7c37.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.1/static/css/commons.95c5faac.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.1/static/css/main.f446e9cb.css",
+    ],
+  },
+  "0.7.0": {
+    jsMain: "be1e2bac",
+    jsBase: "293c8432",
+    cssMain: "b619ee3c",
+    cssBase: "4cbe7c37",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.0/static/js/base.293c8432.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.0/static/js/commons.009dbf41.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.0/static/js/main.be1e2bac.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.0/static/css/base.4cbe7c37.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.0/static/css/commons.95c5faac.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.7.0/static/css/main.b619ee3c.css",
+    ],
+  },
+  "0.6.1-9": {
+    jsMain: "401f97b6",
+    jsBase: "e435e272",
+    cssMain: "6935b236",
+    cssBase: "be9a05a6",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/base.e435e272.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/commons.bb721194.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/js/main.401f97b6.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/css/base.be9a05a6.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/static/css/main.6935b236.css",
+    ],
+  },
+  "0.6.1-8": {
+    jsMain: "be3d7f36",
+    cssMain: "d2e87b0e",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.2.0/static/js/main.be3d7f36.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.2.0/static/css/main.d2e87b0e.css",
+    ],
+  },
+  "0.6.1": {
+    jsMain: "d1c70273",
+    jsBase: "ee09d0f1",
+    cssMain: "b3d8a855",
+    cssBase: "d3353350",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.1/static/js/base.ee09d0f1.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.1/static/js/main.d1c70273.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.1/static/css/base.d3353350.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.6.1/static/css/main.b3d8a855.css",
+    ],
+  },
+  "0.5.0": {
+    jsMain: "f323130f",
+    jsBase: "4bb509c1",
+    cssMain: "36bd2aea",
+    cssBase: "7b4c931c",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.5.0/static/js/base.4bb509c1.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.5.0/static/js/commons.9cf09a96.js",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.5.0/static/js/main.f323130f.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.5.0/static/css/base.7b4c931c.css",
+      "https://dev-cdn-common.codemao.cn/neko/web/0.5.0/static/css/main.36bd2aea.css",
+    ],
+  },
+  "0.1.0": {
+    jsMain: "f230dd01",
+    cssMain: "3c17c593",
+    scripts: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.1.0/static/js/main.f230dd01.js",
+    ],
+    styles: [
+      "https://dev-cdn-common.codemao.cn/neko/web/0.1.0/static/css/main.3c17c593.css",
+    ],
+  },
 };

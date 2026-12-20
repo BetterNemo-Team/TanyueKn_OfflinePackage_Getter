@@ -85,33 +85,76 @@ function extractVerDataObject(html) {
 }
 
 /**
- * 兜底方案：直接从资源 URL 里抠 hash。
+ * 抓取页面引用的外部脚本、样式与内联全局开关（按文档出现顺序）。
+ * 兼容两种样式写法：
+ *   <link rel="stylesheet" href="...">（rel/href 顺序不限）
+ *   <script>var link=document.createElement('link'); link.href='...'</script>
+ */
+function collectAssets(html) {
+    const scripts = [];
+    for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+        if (!scripts.includes(m[1])) scripts.push(m[1]);
+    }
+
+    const refs = [];
+    for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+        const tag = m[0];
+        if (!/rel\s*=\s*["']stylesheet["']/i.test(tag)) continue;
+        const hm = tag.match(/href\s*=\s*["']([^"']+)["']/i);
+        if (hm) refs.push({ i: m.index, u: hm[1] });
+    }
+    for (const m of html.matchAll(/link\.href\s*=\s*['"]([^'"]+)['"]/g)) {
+        refs.push({ i: m.index, u: m[1] });
+    }
+    refs.sort((a, b) => a.i - b.i);
+    const styles = [];
+    for (const r of refs) {
+        if (!styles.includes(r.u)) styles.push(r.u);
+    }
+
+    const flags = {};
+    for (const m of html.matchAll(/window\.(__[A-Z0-9_]+__)\s*=\s*(true|false)(?=[;\s<])/g)) {
+        flags[m[1]] = m[2] === 'true';
+    }
+    for (const m of html.matchAll(/window\.(__[A-Z0-9_]+__)\s*=\s*['"]([^'"]*)['"]\s*[;\s<]/g)) {
+        if (!(m[1] in flags)) flags[m[1]] = m[2];
+    }
+    return { scripts, styles, flags };
+}
+
+/**
+ * 从资源 URL 里抠 hash。
  *   .../js/main.xxxxxxxx.js         -> jsMain
  *   .../js/main-vendors.xxxxxxxx.js -> jsVendors
  *   .../js/base.xxxxxxxx.js         -> jsBase
  *   .../js/crc_libs.xxxxxxxx.js     -> jsCrcLibs
  *   .../css/main.xxxxxxxx.css       -> cssMain
  *   .../css/base.xxxxxxxx.css       -> cssBase
+ * 旧版构建还有 commons / vendor / blink / crc_stage_heart 等文件，不在这 6 个字段里，
+ * 由 legacy 资源清单（scripts / styles）完整记录。
  */
 function extractFromUrls(html) {
-    const re = /\/(?:static\/)?(js|css)\/([A-Za-z0-9_-]+)\.([0-9a-f]{6,})\.(js|css)\b/g;
+    const { scripts, styles } = collectAssets(html);
     const out = {};
-    let m;
-    while ((m = re.exec(html))) {
-        const name = m[2];
-        const hash = m[3];
-        const ext = m[4];
-        let key = null;
-        if (ext === 'js') {
-            if (name === 'main') key = 'jsMain';
-            else if (name === 'main-vendors') key = 'jsVendors';
-            else if (name === 'base') key = 'jsBase';
-            else if (name === 'crc_libs') key = 'jsCrcLibs';
-        } else {
-            if (name === 'main') key = 'cssMain';
-            else if (name === 'base') key = 'cssBase';
+    const re = /\/(?:static\/)?(js|css)\/([A-Za-z0-9_-]+)\.([0-9a-f]{6,})\.(js|css)\b/;
+    for (const [urls, kind] of [[scripts, 'js'], [styles, 'css']]) {
+        for (const url of urls) {
+            const m = url.match(re);
+            if (!m || m[1] !== kind) continue;
+            const name = m[2];
+            const hash = m[3];
+            let key = null;
+            if (kind === 'js') {
+                if (name === 'main') key = 'jsMain';
+                else if (name === 'main-vendors') key = 'jsVendors';
+                else if (name === 'base') key = 'jsBase';
+                else if (name === 'crc_libs') key = 'jsCrcLibs';
+            } else {
+                if (name === 'main') key = 'cssMain';
+                else if (name === 'base') key = 'cssBase';
+            }
+            if (key && !out[key]) out[key] = hash;
         }
-        if (key && !out[key]) out[key] = hash;
     }
     return Object.keys(out).length ? out : null;
 }
@@ -130,7 +173,25 @@ function extractFromHtml(html, fileVersion) {
             };
         }
     }
+
+    const assets = collectAssets(html);
     const fromUrls = extractFromUrls(html);
+
+    // 6 个现代产物字段齐全才按现代构建处理；旧版（只含 base/main 或额外 commons/blink/vendor 等）
+    // 即使能抠出部分 hash，也必须保存完整资源清单，否则 loader 会拼出错误地址。
+    const isModern = fromUrls && HASH_KEYS.every((key) => fromUrls[key]);
+    if (isModern) return { data: fromUrls, source: 'urls' };
+
+    if (assets.scripts.length || assets.styles.length) {
+        const legacy = {
+            ...(fromUrls || {}),
+            scripts: assets.scripts,
+            styles: assets.styles,
+        };
+        if (Object.keys(assets.flags).length) legacy.flags = assets.flags;
+        return { data: legacy, source: 'legacy' };
+    }
+
     if (fromUrls) return { data: fromUrls, source: 'urls' };
     return null;
 }
@@ -167,15 +228,54 @@ const FILE_HEADER = `/**
 function render(verData) {
     const lines = [FILE_HEADER, 'window.verData = {'];
     for (const ver of Object.keys(verData)) {
+        const entry = verData[ver];
         lines.push(`  "${ver}": {`);
         for (const key of HASH_KEYS) {
-            const val = verData[ver][key];
+            const val = entry[key];
             if (val) lines.push(`    ${key}: "${val}",`);
+        }
+        for (const key of ['scripts', 'styles']) {
+            const list = entry[key];
+            if (!Array.isArray(list) || !list.length) continue;
+            lines.push(`    ${key}: [`);
+            for (const url of list) lines.push(`      ${JSON.stringify(url)},`);
+            lines.push('    ],');
+        }
+        if (entry.flags && typeof entry.flags === 'object' && Object.keys(entry.flags).length) {
+            lines.push(`    flags: ${JSON.stringify(entry.flags)},`);
         }
         lines.push('  },');
     }
     lines.push('};', '');
     return lines.join('\n');
+}
+
+/**
+ * 把版本数据条目转换成「文件名 -> 标识（hash 或完整 URL）」映射，用于生成改动报告。
+ * 旧版构建用 scripts/styles 的完整清单对比，现代构建继续按 6 个 hash 字段对比。
+ */
+function versionFiles(entry) {
+    const files = {};
+    const legacy = Array.isArray(entry.scripts) || Array.isArray(entry.styles);
+    if (legacy) {
+        for (const url of [...(entry.scripts || []), ...(entry.styles || [])]) {
+            const base = url.split('/').pop().split('?')[0];
+            const label = base.replace(/\.[0-9a-f]{6,}(\.(?:js|css))$/, '$1');
+            files[label] = url;
+        }
+        return files;
+    }
+    for (const key of HASH_KEYS) {
+        if (entry[key]) files[KEY_TO_FILE[key]] = entry[key];
+    }
+    return files;
+}
+
+function changedFiles(prev, cur) {
+    const a = versionFiles(prev);
+    const b = versionFiles(cur);
+    const labels = [...new Set([...Object.keys(b), ...Object.keys(a)])];
+    return labels.filter((label) => (a[label] || '') !== (b[label] || ''));
 }
 
 /**
@@ -194,7 +294,7 @@ function buildReport(sorted) {
             lines.push(`  ${cur.padEnd(width)}  （基线，无更旧版本）`);
             continue;
         }
-        const changed = HASH_KEYS.filter((k) => sorted[cur][k] !== sorted[prev][k]).map((k) => KEY_TO_FILE[k]);
+        const changed = changedFiles(sorted[prev], sorted[cur]);
         const label = changed.length ? changed.join(', ') : '(无变动)';
         lines.push(`${cur} 更新文件：${label}`);
     }
@@ -266,6 +366,14 @@ async function main() {
         for (const key of HASH_KEYS) {
             const val = result.data[key];
             if (typeof val === 'string' && val) clean[key] = val;
+        }
+        for (const key of ['scripts', 'styles']) {
+            const list = result.data[key];
+            if (!Array.isArray(list) || !list.length) continue;
+            clean[key] = list.filter((item) => typeof item === 'string' && item);
+        }
+        if (result.data.flags && typeof result.data.flags === 'object' && Object.keys(result.data.flags).length) {
+            clean.flags = result.data.flags;
         }
         if (Object.keys(clean).length === 0) {
             warnings.push(`${file}: 解析出的数据为空，已跳过`);

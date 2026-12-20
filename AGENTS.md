@@ -13,7 +13,7 @@
 
 ## 这个项目是什么
 
-抓取并归档「探月 KittenN」（儿童编程工具）的离线包构建产物，并提供**版本穿越**：用任意历史版本的资源哈希，拼出 CDN 地址，在浏览器里跑旧版本前端。
+抓取并归档「探月 KittenN」（儿童编程工具）的离线包构建产物，并提供**版本穿越**：用任意历史版本的资源哈希，拼出 CDN 地址，在浏览器里跑旧版本前端。除自动更新的 1.8.x 外，`web/achieves/` 里还手工归档了 `dev-cdn-common` 上残留的 0.1.0~1.5.5 旧版本（路径与 JS 内部版本不一致，见 `docs/legacy-versions.md`）。
 
 - 上游接口：`https://api-creation.codemao.cn/common/config/offline-package-search?project_name=tanyue_kn&env=production`
 - 资源 CDN 根：`https://creation.bcmcdn.com/neko/web/release`（`web/loader.js` 中的 `PUBLIC_PATH` 常量）
@@ -22,8 +22,8 @@
 ## 目录结构
 
 ```
-extract.js                 从 web/achieves/*.html 提取哈希 → 写入 web/verdata.js
-download.js                按 verdata.js 补齐缺失的静态资源到 web/static/
+extract.js                 从 web/achieves/*.html 提取哈希 → 写入 web/verdata.js（旧版页面改存完整 scripts/styles 清单）
+download.js                按 verdata.js 补齐缺失的静态资源到 web/static/（含旧版完整资源 URL，并发 6）
 unavailable.json           download.js 记录的 404 资源，避免重复请求
 cf-build.sh                Cloudflare Pages 构建脚本：mv ./web/* .（web 变成站点根目录）
 functions/                 Cloudflare Pages Functions（必须放在仓库根目录，不能进 web/）
@@ -49,7 +49,7 @@ docs/                     版本比对与调研文档 + 比对脚本（不是站
   tools/                  可复用的比包脚本（zh_diff / split_modules / locate_string / token_diff）
 ```
 
-> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/versions-1.8.57.md` 是单版本总结（**网页端关键词识别**：本地 onnx 模型 / 后端 WebSocket 双引擎、共享麦克风采音、56 组拼音词表；另含版本更新公告服务端化。附录里沉淀了「模块 id 可能写成 `48e3`」「模块 id 会被复用」「用 Jaccard 相似度配对重编号模块」三条方法）；`docs/versions-1.8.58.md` 是单版本总结（**舞台加载/渲染诊断埋点**：新模块 `20226` 收集资源缺失与纹理失败、40s 超时、Pixi/WebGL viewport 异常快照；`17341` 的 `loadStageFromBcm` 接入加载跟踪，`87020` 挂 WebGL 上下文与可见性事件；无文案/UI 变化）；`docs/versions-1.8.59.md` 是单版本总结（**契约签署弹窗重写 + 懒加载 chunk 重排**：`CodemaoAgreement` 从 `catui2` chunk 的 CUI 实现迁到 antd Modal + React 18 `createRoot`，接口收进主包 `23092.MG`，`505→8122` 改名、新增 `2721`、删除 `501`/`1682`、`370` 仅模块重编号；文案与流程不变）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）；`docs/api-proxy.md` 是 **API 同源代理** 的设计说明（为什么必须代理、路由格式、白名单、剥了哪些头、已知边界）。这几份可以直接当「查具体开关 / 查 SDK 用法 / 查代理行为」的手册用。
+> `docs/versions-1.8.49-1.8.52.md`、`docs/versions-1.8.40-1.8.47-1.8.55.md` 是逐版本更新总结（后者还写了 1.8.47 产物缺失、1.8.42/1.8.44 为空版本这类「版本本身没有内容」的情况）；`docs/versions-1.8.56.md` 是单版本总结（摄像头异步竞态 + 拖到垃圾桶删除积木的判定重构，附录里有「怎么把模块 id 重排的噪声从 diff 里摘掉」的方法）；`docs/versions-1.8.57.md` 是单版本总结（**网页端关键词识别**：本地 onnx 模型 / 后端 WebSocket 双引擎、共享麦克风采音、56 组拼音词表；另含版本更新公告服务端化。附录里沉淀了「模块 id 可能写成 `48e3`」「模块 id 会被复用」「用 Jaccard 相似度配对重编号模块」三条方法）；`docs/versions-1.8.58.md` 是单版本总结（**舞台加载/渲染诊断埋点**：新模块 `20226` 收集资源缺失与纹理失败、40s 超时、Pixi/WebGL viewport 异常快照；`17341` 的 `loadStageFromBcm` 接入加载跟踪，`87020` 挂 WebGL 上下文与可见性事件；无文案/UI 变化）；`docs/versions-1.8.59.md` 是单版本总结（**契约签署弹窗重写 + 懒加载 chunk 重排**：`CodemaoAgreement` 从 `catui2` chunk 的 CUI 实现迁到 antd Modal + React 18 `createRoot`，接口收进主包 `23092.MG`，`505→8122` 改名、新增 `2721`、删除 `501`/`1682`、`370` 仅模块重编号；文案与流程不变）；`docs/versions-1.8.60.md` 是单版本总结（**移动端舞台健壮性 + 引导诊断埋点**：StageCore `_D` 重绘看门狗、`stage_init` viewport 同步 `stage_viewport_sync`、WebGL1 `vertexArrayObject` 恢复；主包 `20226` 拆成 `93797`（舞台日志+`k5`）/`52693`（render 诊断），`87020→54432`；SDK `getNewWorkMode` iOS `netWorkMode` 兜底；懒加载 chunk `1742` 的引导步骤机 `23053` 全量 `guide_diagnostic` 上报且缺选项不再 throw，`3586` 新增 `77036` 引导诊断工具、`24779` 定位失败守卫、`69513` 重置/原生重做失败上报）；`docs/hidden-env-and-ui-1.8.54.md` 是特殊环境 / 隐藏界面清单（含 `window.kn` 调试 API 全表）；`docs/sdk-mobile-1.8.55.md` 是 **SDK 适配层（`ct` / `tSDK`）技术文档**（启动链路、状态码、全量 API、移动端差异、运行时定位手册）；`docs/api-proxy.md` 是 **API 同源代理** 的设计说明（为什么必须代理、路由格式、白名单、剥了哪些头、已知边界）；`docs/legacy-versions.md` 是 **0.1.0~1.5.5 旧版 CDN 存档** 的路径→内部版本映射表与旧版 verdata 结构说明。这几份可以直接当「查具体开关 / 查 SDK 用法 / 查代理行为 / 查旧版映射」的手册用。
 
 ## 数据流
 
@@ -68,6 +68,8 @@ web/index.html + launcher.js          web/loader.js
 ```
 
 关键点：**`web/verdata.js` 是唯一版本数据源**。`loader.js` 里不再有内联数据，`download.js` 也从它读取。新增版本只改这一个文件（通过 `extract.js` 生成）。
+
+旧版（0.x/1.x）产物文件名与现代完全不同（`commons` / `vendor` / `blink` / `crc_stage_heart` / `pixi` / `ui_lib`…，且 0.7~1.2.x 的 `main.*.js` 只是 5KB runtime，版本模块 `4147` 在 `commons` 里）。所以 `verdata.js` 里现代条目仍是 6 个 hash 字段，旧版条目额外保存完整 `scripts` / `styles` 绝对 URL（必要时有 `flags`）；`loader.js` 检测到 `scripts` 数组就走旧版分支，直接按清单输出 `<script defer>` 和 `<link rel="stylesheet">`。`extract.js` **只有 6 个现代字段凑齐才按现代 hash 解析**，否则写 legacy 清单，避免旧版只抠到 `jsMain/cssMain` 后被 loader 用新版本哈希补齐而加载错文件。详见 `docs/legacy-versions.md`。
 
 接口侧另有一条独立链路（和版本数据无关）：
 
@@ -96,6 +98,10 @@ node extract.js                                  # 扫描 web/achieves → 写 w
 node extract.js --stdout                         # 只看结果不写文件
 node extract.js web/achieves web/verdata.js --report CHANGES.txt
 node download.js                                 # 下载 verdata.js 里缺失的静态资源
+
+# 归档旧版 CDN 页面（旧版路径版本可能 ≠ JS 内部版本，先取 js 里 4147 / 83172 的 i8 作为文件名）
+curl -s -A 'Mozilla/5.0' "https://dev-cdn-common.codemao.cn/neko/web/0.6.0/editor/index.html"
+node extract.js --report changes.txt && node download.js
 
 # 手动补一个版本（自动流程失败时照这个顺序做）
 curl -L --compressed -A 'Mozilla/5.0' -o web/achieves/1.8.57.html https://kn.codemao.cn/editor
@@ -186,6 +192,10 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
     - 成功响应是 `{id, timestamp}`，失败是 `{err_code, message, trace_id}`（可能 HTTP 200 但 err_code≠0），判断成功要同时看 HTTP 200、`err_code == 0`、且存在 `.id`。常见错误：40034100 主动消息超频控、40034105 无权限/群设置关了「允许主动发送」、40034101/40054003 机器人不在群里、40054010 不允许发 URL。
     - 主动消息频控：每群每天最多 1000 条、每分钟 20 条（本项目 6 小时一次，远低于限额）；用户可在客户端关闭「允许主动发送」，关了会 40034105。群消息的 `group_openid` 每个机器人不同、且没有查询群的接口，只能从事件拿：`node docs/tools/qq_group_openid.mjs`（需本机 Node ≥ 22，读 `QQ_BOT_APPID` / `QQ_BOT_SECRET`，连网关后到目标群 @机器人 发一句话即打印并退出），或从 `GROUP_AT_MESSAGE_CREATE` / `GROUP_ADD_ROBOT` 事件体的 `d.group_openid` 取。
     - 三个 Secret `QQ_BOT_APPID` / `QQ_BOT_SECRET` / `QQ_GROUP_OPENID` 缺任一或发送失败只打 `::warning::` 并退出 0，不让归档任务变红，也不会阻塞后面的 Issue 创建。
+
+28. **旧版 CDN 路径版本 ≠ JS 内嵌版本**：`dev-cdn-common` 的旧版页面在 `/neko/web/<path>/editor/index.html`（0.1.0/0.2.0/0.5.0 只有 `/index.html`）。应用版本优先取模块 `4147` 的 `i8`（0.7.0 起，0.7~1.2.x 在 `commons.*.js`，1.2.2 起才回到 `main.*.js`）；早期没有 4147，只能取 `83172`（Codemao Stage；`47188` 是 Blink）的 `i8`：`0.2.0 → 0.6.1-8`、`0.6.0 → 0.6.1-9`。`0.5.0`/`0.6.1` 的 JS 版本同为 `0.6.1-9`，为避免覆盖 `0.6.0` 归档用路径名保留（`0.5.0`/`0.6.1`）；`0.1.0` JS 内无版本号，用 `0.1.0`。全部映射见 `docs/legacy-versions.md`。
+29. **不要用现代 loader 的「缺字段就向相邻版本回溯哈希」逻辑套旧版**：旧版 `0.1.0/0.6.1/0.7.2…0.10.2` 只有 `base/main` 两个脚本，若被当成现代条目会把 `main-vendors/crc_libs` 从 1.8.x 借过来，页面直接报错。`extract.js` 判定现代必须 6 个字段齐全，否则写 `scripts/styles`（绝对 URL）；`loader.js` 见到 `scripts` 数组走旧版分支。`download.js` 对旧版条目也只按 `scripts/styles` 原 URL 下载，不能再用 `release` 根拼地址。旧版资源在 `dev-cdn-common.codemao.cn` / `dev-cdn-common.bcmcdn.com` 两个域名下，懒加载 chunk 靠 bundle 自带的 `publicPath` 回原路径，别改写 URL。
+30. **旧版特殊全局开关只在归档页内联脚本里**：目前只有 `1.5.0` 需要 `window.__USE_IMAGE_MAKER__ = true`，由 `extract.js` 提取进 `flags`、`loader.js` 输出；其余旧版会自己在运行时重算 `__IS_MOBILE__/__IS_PC__`，loader 预设无害。旧版 `0.1.0` 页面标题是 `Chat`（早期原型），仍按原路径归档。
 
 ## 比对两个版本的更新内容
 
@@ -367,6 +377,14 @@ python docs/tools/token_diff.py OLD.js NEW.js 18941:18941 32764:87020   # 单个
 - **切 chunk 内模块不能用主包严格正则**：chunk 模块参数名可能是 `(e,n,t)`，用宽松版 `[,{](\d{1,7}(?:e\d{1,3})?):function\(` 并对科学计数 id 归一。chunk 顶层可能多一行 `"use strict";`，会让若干小模块各少十几字节，属噪音不是改动。
 - **哈希变了 ≠ 逻辑变了**：1.8.59 的 chunk `370` 新旧等长（1,444,635 B），仅模块 `51200→56164` 重编号与 `80418` 的 `register(n(...))` 同步改，token 差集为空；先按模块正文配对，再决定要不要读 diff。
 
+### 3.9 主包哈希变了先查运行时 chunk 表（1.8.60）
+
+- **6 个产物字段只看 `jsMain` 变不能说明改动只在主包**：`main.*.js` 里 `__webpack_require__.u`（JS 哈希映射）与 `__webpack_require__.miniCssF`（CSS 哈希映射）各有一张 `{chunkId:"hash"}` 表；1.8.60 只变 `jsMain`，但那两张表里 `1742: ce57d8e8→be7eb004`、`3586: 53fb6d8d→1ef10e19`，引导步骤机 `23053` / 新诊断模块 `77036` 都在 chunk 里。做法：截出两个函数之间的 `(\d+):"([0-9a-f]{8})"` 做 key  diff。
+- **chunk 内模块参数名不固定**（`(e,t,n)` / `(t,e,n)` / `(e,t)`），切块正则用 `[,{](\d{1,7}(?:e\d{1,3})?):function\(`；chunk 通常 6–15 个模块，直接列 `only OLD/NEW` 与 `changed` 再逐个看即可（本版 `3586` 12→13 模块，只有 `24779` / `69513` 改动 + `77036` 新增）。
+- **新模块常是「诊断工具」被多处 import**：先搜 `n(新id)` 找全接入点（本版 `77036` 被 `23053` / `24779` / `69513` 引用）；诊断类改动还要确认 `env !== "dev"` / `__IS_MOBILE__` 之类的闸门（本版 `77036.GB()` = `__IS_MOBILE__ && env!=="dev"`，`93797.k5()` 同受 `env!=="dev"` 门控）。
+- **字节守恒核验**：主包文件字节差 = 各模块**原始**字节差之和（本版 `+4530+194+60+2591+1575-3959 = +4991 B`）。若切包脚本先解码 `\uXXXX`，模块差之和会与文件差差 `5 ×（新旧转义数之差）`（本版 chunk `1742` 解码后 +2076 B、文件只 +1966 B），别把差值当成漏模块。
+- **中文差集消失项先看是不是 `Error` message**：`zh_diff` 唯一消失 `子菜单未找到` 其实是旧版 `throw new Error("子菜单未找到")` 的 message，用户可见的弹窗文案仍是「找不到指定选项值」；要回到代码确认它只是「失败处理路径从 throw 改为上报+收尾」。
+
 ### 4. 落到「模块 + 语义」
 
 结论必须回答四件事：**改了哪个模块、原来什么行为、现在什么行为、什么条件下不同**。示例（1.8.53→1.8.54）：
@@ -398,6 +416,27 @@ python docs/tools/token_diff.py OLD.js NEW.js 18941:18941 32764:87020   # 单个
 5. 注入时机：脚本必须晚于 `main.js`（归档页顺序是 `base → crc_libs → main-vendors → main`），否则 SDK 模块还没注册。
 
 细节与全量 API 见 `docs/sdk-mobile-1.8.55.md`。
+
+## 作品运行 vs 单块积木调试（运行时入口与纯积木可观测差异，1.8.60 查证）
+
+- **全量运行**：主包模块 `2318`（约 248k 处）`cG.get_instance().start(compileEntities(getUncompiledEntities()))`。`getUncompiledEntities()`（模块 `52788` 的 `q(false)`）= 所有角色/场景/自定义积木工作区；`compileEntities` 即模块 `52788` 的 `$`，调 `heart.compile(e, undefined, false)`。`crc_libs` 的 `JSONEntityCompiler.compile_from_workspace_json`（模块 `23984`）在过滤参数为空时**只保留 `hat_block_type` 的栈根**（`HAT_BLOCKS` / 事件 / responder / `restart_when_finished`），无帽子的散栈不编译。
+- **单块调试**：点击积木（`mousedown/touchstart`）→ 模块 `52788` 的 `V`：`getRootBlock(块)` 取栈根；`q(true)` 只返回「当前工作区实体 + 全部 procedure 工作区」；`a = {根块id:true, ...所有 procedureId:true}`；`$(r, a)` 调 `compile_from_workspace_json(..., e=a)`，**只编译根 id 在 `a` 中的顶层栈**（散栈、procedure 定义也算）；`cG.startDebugging(c, a)` → 模块 `36307` 的 `R.start(e,t)` 里 `heart.core.set_config({user_debug_mode: !!t})`，并跳过 `resetBroadcastsDict`。其余脚本/角色/场景完全不编译，事件 responder 不注册。
+- **解释器切换**：`crc_libs` 模块 `27325` 的 `RuntimeManagerImpl`：`user_debug_mode` 时 `interpreter_factory = drf`（模块 `11742` DebugRunnerFactory → `60185` DebugRunner，AST 逐块解释，无父级的结果块会发 `block_run_result` 给 UI 显示数值气泡）；否则 `orf`（模块 `10980` OptiRunnerFactory → `36262` OptiRunner，执行 `OptiCompiler` + `OptiProgramCache` 的预编译程序）。`heart.compile(e,t,!t&&void 0)` 的第三参两边都落 `false`，并不存在「另一套编译器」，差异是**编译目标过滤 + 两套 runner**。
+- **积木读不到模式**：`user_debug_mode` 在 crc_libs 只用于切 `interpreter_factory` 与配置变更检查；主包 `isDebugMode` 只出现在编辑器 UI / 云变量 / 排行榜 / 判题埋点。没有「是否调试模式」报告积木。
+- **纯积木可观测差异**：
+  1. **编译范围（推荐）**：其它栈/实体在单块调试里不存在 → 哨兵脚本（`当开始被点击`，或 `当接收到广播` 设全局变量）+ 测试栈「`广播 [x] 并等待`（或等待一帧）→ 读变量」：全量时哨兵运行=设定值，调试时保持初始值。`当作为克隆体启动时` 同理（克隆脚本是另一条栈，不被编译）。哨兵必须放在不会被点的另一条栈/实体；点击测试栈本身时哨兵不会编译。
+  2. **`isDebugMode` 写入拦截**：主包 `variables_set` / `change_variables` 目标为 `PublicCV`（云变量）时弹「调试模式下无法修改云变量的值」并直接 return；`update_ranking` 同样被拦；`initRuntimeCloudData`（模块 `52788`）在 `isDebugMode` 时跳过云变量服务端取值。可用「设置云变量→立刻读回比较」当探针（需云变量/登录权限，且全量会真写服务器）。
+  3. **散栈**：没有帽子积木的顶层栈只在单块调试（点它）时被编译运行，全量被 `hat_block_type` 过滤。
+- **同栈识别（空分支 bug，1.8.60 查证）**：`DebugRunner.eval_cond`（crc_libs 模块 `60185`）循环 `for(;u<n&&u<s;){var w=t[u]; if(void 0!=i[u]&&void 0!=w){…评估条件…} else u+=1,a.branch_n+=1}` —— 分支体 `child_block[u]` 为空（`undefined`，如 `如果` 的 then 分支没接积木）时**连带条件一起跳过不评估**，循环结束后 `n==s+1` 直接执行 `child_block[n-1]`（else 分支）。全量运行的 `OptiCompiler.compile_conditional`（模块 `67363`）对已定义条件照常求值并置 `if_matched`，空分支编译成空语句不影响，else 由 `if (!matched)` 门控。因此纯积木只需**一个输出类函数 + 一个条件**：`定义函数 f（返回）：如果 <1 = 1> 那么（空，不接积木）否则 返回 "debug"；之后 返回 "run"`——全量返回 `"run"`，单块调试点调用栈时跳过条件、无条件进 else 返回 `"debug"`。也可用无返回值函数/顶层栈的 `如果<真>那么(空)否则 <语句>` 产生行为差异。注意条件必须为真、else 分支必须存在；输出函数末尾保留 `返回` 以通过 `all_branches_return` lint。**版本追溯**：存档里 6 个 `crc_libs` 构建（`8196dbd1`=1.8.31–1.8.46/48–51、`cce421af`=1.8.47、`a21338b6`=1.8.52、`02658503`=1.8.53–55、`a311c78d`=1.8.56、`156b7983`=1.8.57–60）的 `eval_cond` 归一化后逐字一致（2451 B），`conditional_json_to_json` / `OptiCompiler.compile_conditional` 也一致，且所有 `main` 都已有 `startDebugging/tryBlockIds/user_debug_mode`；最早存档 1.8.31（2026-06-21）就已存在，仓库无更早样本 → 无法定位具体进入版本，只能说 **≤1.8.31**（疑随 DebugRunner/单块调试初版引入）。
+- **边界**：孤立的单栈**可以**用上述空分支 bug 区分（不需要哨兵/其它实体/云变量）；但条件为假、无 else、或分支非空时差异不成立。DebugRunner / OptiRunner 的耗时差不可靠。调试模式点事件响应帽（`当角色被点击` / `当按下按键` / `当接收到广播` 等）只注册 responder、要等事件触发（`当切换到当前屏幕` 会因启动后 `setRunningGroup` 发 `running_group_activated` 动作而在启动时触发）；`当开始被点击` 与散栈是 runnable，直接启动。
+- **`block_run_result` 数据流（安全查证）**：只有 `DebugRunner`（`crc_libs` 模块 `60185`）在无 `parent_block` 的结果块求值完成且值非 `undefined` 时发 `{root_block_id: interpreter_id, block_id: a.id, result}`；主包只在模块 `36307` 的 `B` 里订阅 → 模块 `52788` 的 `U(block_id, result)` → `BlinkComponentStore` → React 组件 `Vf`（`children: {blockValue}` 纯文本）。`U` 里布尔转 `Msg.LOGIC_BOOLEAN_*`、数组 `toString()`、带 `list_id` 的对象只 `console.warn`；`block_id` 只进 `mainWorkspace.get_block_by_id`（`blockDB_` 是 `Map`）和数值定位，不进选择器/HTML。React 文本自动转义、无 `dangerouslySetInnerHTML`，正常全量 `OptiRunner` 不发此事件（无 XSS/HTML/CSS/原型链注入）。残余：`result === null` 在 `n.list_id` 处抛 TypeError（被 DebugRunner `step()` 捕获成 `unknown_system_error` 停运行）；非数组对象结果会让 React 渲染报错（自伤型）；仅可伪造气泡文本做视觉欺骗。
+
+## 脚本变量被渲染成函数参数颜色（1.8.31–1.8.60 始终未修）
+
+- **现象**：自定义函数里用了「脚本变量」取值积木（`script_variables_value`），重新进入/加载该函数工作区后，积木从橙色（`ORANGE_2`）变成函数参数的紫色（`PROCEDURE_2` / `#8357FF`）。
+- **根因链**：`main` 里 `script_variables_value` 的 JSON 定义复用了函数参数那套突变器 `mutator:"param_block_mutation"`、`extensions:["param_block"]`（初始色 `%{BKY_ORANGE_2}` 正常）。而 `param_block_mutation.domToMutation` **无条件**调 `Tt(e,this)`（各版本压缩名不同：`jt`/`zt`/`Et`/`Tt`）：取 `workspaceManager.getCurrentEntityId()` → `BcmInstance.getProcedure(id)`，只要当前实体是 procedure（在函数工作区里 `currentEntityId` 就是 procedure id），就 `set_colour(theme.block_color[tJ[r.color||"PROCEDURE_1"] || "PROCEDURE_2"])`，把积木刷成函数参数色。函数头里的 `procedures_2_stable_parameter` 也共用同一个 `Tt`，所以两者颜色一致。
+- **影响面**：`script_variables_param`（声明块里的小参数块）和普通 `variables_get` 不受影响（不走该 mutator）；全局积木搜索（模块 `56679`/旧 `63514`）的色条 `block_extra_dataset.colour = 临时 block.get_colour()` 也走同一条 `get_colour()`，同样会被带偏。
+- **版本追溯**：逐版核对 `main`（1.8.31–1.8.60，1.8.47 main 缺失但 46/48 两侧一致）：`script_variables_value` 定义、`param_block_mutation.domToMutation` 的 `Tt(e,this)` 调用、`Tt` 函数体（忽略压缩改名）**全部一致**；主题里的 `ORANGE_2`/`PROCEDURE_2` 与 `tJ` 映射、`crc_libs` 的 `get_colour` 也没有承载该修复。结论：**最早存档 1.8.31 就有，1.8.60 仍存在，仓库内无修复版本**（若官方后来修过，只能是未归档的 1.8.61+，或早于 1.8.31 的来源无法验证）。修法应是 `Tt`/`domToMutation` 对 `script_variables_value` 跳过，或换掉它借用的 mutator。
 
 ## 校验清单
 

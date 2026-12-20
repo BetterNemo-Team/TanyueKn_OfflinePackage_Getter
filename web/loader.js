@@ -82,6 +82,19 @@
     }
 
     /**
+     * 旧版构建（0.x / 1.x）：资源不叫 main-vendors/crc_libs，不同版本 Asset 清单差异也很大，
+     * verdata.js 里直接保存完整的 scripts/styles 清单（绝对 CDN 地址）。
+     */
+    const verEntry = verData[ver];
+    const isLegacy = Array.isArray(verEntry.scripts) && verEntry.scripts.length > 0;
+    const escapeAttr = (value) =>
+        String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/"/g, "&quot;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+
+    /**
      * 补齐缺失的哈希：优先向更新版本回溯，其次向更旧版本回溯，最后用 latest 兜底。
      * 未改动的构建产物在相邻版本间哈希一致，所以这样补齐是安全的。
      */
@@ -104,10 +117,45 @@
         return own;
     }
 
-    const { jsMain, jsVendors, jsBase, cssMain, cssBase, jsCrcLibs } = resolveHashes(ver);
-    if (!jsMain) {
-        renderError("版本数据不完整", `版本 <code>${ver}</code> 缺少 <code>main.js</code> 的哈希，无法启动。`);
-        return;
+    let assetScripts;
+    let assetStyles;
+    let legacyFlags = "";
+
+    if (isLegacy) {
+        assetScripts = verEntry.scripts
+            .map((url) => `<script defer="defer" src="${escapeAttr(url)}"></script>`)
+            .join("");
+        assetStyles = (Array.isArray(verEntry.styles) ? verEntry.styles : [])
+            .map((url) => `<link rel="stylesheet" href="${escapeAttr(url)}">`)
+            .join("\n");
+        const flags = verEntry.flags && typeof verEntry.flags === "object" ? verEntry.flags : {};
+        legacyFlags = Object.keys(flags)
+            .map((key) => `        window.${key} = ${JSON.stringify(flags[key])};`)
+            .join("\n");
+    } else {
+        const { jsMain, jsVendors, jsBase, cssMain, cssBase, jsCrcLibs } = resolveHashes(ver);
+        if (!jsMain) {
+            renderError("版本数据不完整", `版本 <code>${ver}</code> 缺少 <code>main.js</code> 的哈希，无法启动。`);
+            return;
+        }
+        assetScripts = `<script defer="defer" src="${PUBLIC_PATH}/static/js/base.${jsBase}.js"></script>
+    <script defer="defer" src="${PUBLIC_PATH}/static/js/crc_libs.${jsCrcLibs}.js"></script>
+    <script defer="defer" src="${PUBLIC_PATH}/static/js/main-vendors.${jsVendors}.js"></script>
+    <script defer="defer" src="${PUBLIC_PATH}/static/js/main.${jsMain}.js"></script>`;
+        assetStyles = `<script>
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '${PUBLIC_PATH}/static/css/base.${cssBase}.css';
+        document.head.appendChild(link);
+    </script>
+
+
+    <script>
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '${PUBLIC_PATH}/static/css/main.${cssMain}.css';
+        document.head.appendChild(link);
+    </script>`;
     }
 
     console.log(ver);
@@ -119,7 +167,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-    <meta name="environment" content="${env}" />
+    <meta name="environment" content="${escapeAttr(env)}" />
     <link rel="shortcut icon" href="/icon.ico" />
     <link rel="manifest" href="/manifest.json" />
     <title>KN ${ver}</title>
@@ -173,6 +221,7 @@
         window.__SHOW_SDK_LOG__ = false;
         window.__SHOW_JUDGE_BLOCK_MESSAGE__ = false;
         window.__SDK_INITIALIZED__ = false;
+${legacyFlags}
 
         function isAndroid() {
             if (/Android/i.test(navigator.userAgent)) {
@@ -262,10 +311,8 @@
         </style>\`
         );</script>
     ${proxyScript}
-    <script defer="defer" src="${PUBLIC_PATH}/static/js/base.${jsBase}.js"></script>
-    <script defer="defer" src="${PUBLIC_PATH}/static/js/crc_libs.${jsCrcLibs}.js"></script>
-    <script defer="defer" src="${PUBLIC_PATH}/static/js/main-vendors.${jsVendors}.js"></script>
-    <script defer="defer" src="${PUBLIC_PATH}/static/js/main.${jsMain}.js"></script>
+    ${assetScripts}
+    ${assetStyles}
 </head>
 
 <body>
@@ -274,21 +321,6 @@
         <div class="loadingAnimation"></div>
         <div id="loading-text"></div>
     </div>
-    <script>
-        var link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = '${PUBLIC_PATH}/static/css/base.${cssBase}.css';
-        document.head.appendChild(link);
-    </script>
-
-
-    <script>
-        var link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = '${PUBLIC_PATH}/static/css/main.${cssMain}.css';
-        document.head.appendChild(link);
-    </script>
-
 </body>
 <script>!(function () {
         if (__IS_PC__) {

@@ -6,6 +6,8 @@ const NO_SUCH_KEY = Buffer.from("NoSuchKey");
 const BASE_URL = "https://creation.bcmcdn.com/neko/web/release";
 const UNAVAILABLE_FILE = "unavailable.json";
 const VERDATA_FILE = "web/verdata.js";
+// 同时下载数：旧版一个版本就有 10+ 个资源，放开并发会同时拉几百 MB
+const MAX_CONCURRENCY = 6;
 
 // ---------------- 无法访问列表的读写 ----------------
 
@@ -64,39 +66,77 @@ function markUnavailable(path) {
     saveUnavailable();
 }
 
-// ---------------- 下载 ----------------
+// ---------------- 下载队列 ----------------
 
-function download(path, localPath) {
-    https.get(`${BASE_URL}${path}`, (response) => {
-        const chunks = [];
-        response.on("data", (chunk) => chunks.push(chunk));
-        response.on("end", () => {
-            const content = Buffer.concat(chunks);
+const queue = [];
+const queued = new Set();
+let active = 0;
 
-            // 保存前检查：内容里包含 NoSuchKey 说明文件不存在，不落盘
-            if (content.indexOf(NO_SUCH_KEY) !== -1) {
-                console.log(`文件无法访问: ${path}`);
-                markUnavailable(path);
-                return;
-            }
-            if (response.statusCode !== 200) {
-                console.log(`文件无法访问: ${path} (HTTP ${response.statusCode})`);
-                markUnavailable(path);
-                return;
-            }
+function schedule(recordPath, localPath, url) {
+    if (unavailable.has(recordPath)) return;
+    if (fs.existsSync(localPath)) return;
+    if (queued.has(recordPath)) return;
+    queued.add(recordPath);
+    queue.push({ recordPath, localPath, url });
+    pump();
+}
 
-            fs.writeFile(localPath, content, (err) => {
-                if (err) {
-                    console.error(`保存 ${path} 出错:`, err);
+function pump() {
+    while (active < MAX_CONCURRENCY && queue.length) {
+        const job = queue.shift();
+        active++;
+        download(job, () => {
+            active--;
+            pump();
+        });
+    }
+}
+
+function download(job, done) {
+    const { recordPath, localPath, url } = job;
+    let finished = false;
+    const finish = () => {
+        if (finished) return;
+        finished = true;
+        done();
+    };
+
+    https
+        .get(url, (response) => {
+            const chunks = [];
+            response.on("data", (chunk) => chunks.push(chunk));
+            response.on("end", () => {
+                const content = Buffer.concat(chunks);
+
+                // 保存前检查：内容里包含 NoSuchKey 说明文件不存在，不落盘
+                if (content.indexOf(NO_SUCH_KEY) !== -1) {
+                    console.log(`文件无法访问: ${recordPath}`);
+                    markUnavailable(recordPath);
+                    finish();
                     return;
                 }
-                console.log(`${path} 下载完成`);
+                if (response.statusCode !== 200) {
+                    console.log(`文件无法访问: ${recordPath} (HTTP ${response.statusCode})`);
+                    markUnavailable(recordPath);
+                    finish();
+                    return;
+                }
+
+                fs.writeFile(localPath, content, (err) => {
+                    if (err) {
+                        console.error(`保存 ${recordPath} 出错:`, err);
+                    } else {
+                        console.log(`${recordPath} 下载完成`);
+                    }
+                    finish();
+                });
             });
+        })
+        .on("error", (err) => {
+            // 网络类错误可能是临时的，不写入 unavailable.json
+            console.error(`下载 ${recordPath} 出错:`, err);
+            finish();
         });
-    }).on("error", (err) => {
-        // 网络类错误可能是临时的，不写入 unavailable.json
-        console.error(`下载 ${path} 出错:`, err);
-    });
 }
 
 // ---------------- 主流程 ----------------
@@ -115,8 +155,34 @@ fs.readFile(VERDATA_FILE, "utf-8", (err, data) => {
         console.error("版本数据文件中没有 window.verData:", VERDATA_FILE);
         return;
     }
-    Object.keys(verData).forEach(ver => {
-        const { jsMain, jsVendors, jsBase, cssMain, cssBase, jsCrcLibs } = verData[ver];
+    Object.keys(verData).forEach((ver) => {
+        const entry = verData[ver];
+
+        // 旧版构建：verdata 里保存了完整 scripts / styles（绝对 CDN 地址）
+        const legacy = Array.isArray(entry.scripts) || Array.isArray(entry.styles);
+        if (legacy) {
+            [...(entry.scripts || []), ...(entry.styles || [])].forEach((url) => {
+                let parsed;
+                try {
+                    parsed = new URL(url);
+                } catch (err2) {
+                    console.error(`非法资源地址 (${ver}): ${url}`);
+                    return;
+                }
+                const match = parsed.pathname.match(/\/static\/(js|css)\/(.+)$/);
+                if (!match) {
+                    console.error(`无法识别的静态资源路径 (${ver}): ${url}`);
+                    return;
+                }
+                const rel = `${match[1]}/${match[2]}`;
+                const recordPath = `/static/${rel}`;
+                const localPath = `./web/static/${rel}`;
+                schedule(recordPath, localPath, parsed.toString());
+            });
+            return;
+        }
+
+        const { jsMain, jsVendors, jsBase, cssMain, cssBase, jsCrcLibs } = entry;
         const paths = [
             `/static/js/main.${jsMain}.js`,
             `/static/js/main-vendors.${jsVendors}.js`,
@@ -125,13 +191,8 @@ fs.readFile(VERDATA_FILE, "utf-8", (err, data) => {
             `/static/css/base.${cssBase}.css`,
             `/static/js/crc_libs.${jsCrcLibs}.js`,
         ];
-        paths.forEach(path => {
-            // 已确认无法访问的直接跳过
-            if (unavailable.has(path)) return;
-            const localPath = './web' + path;
-            if (fs.existsSync(localPath)) return;
-            console.log(`缺失 ${path}`);
-            download(path, localPath);
+        paths.forEach((path) => {
+            schedule(path, "./web" + path, BASE_URL + path);
         });
     });
 });
