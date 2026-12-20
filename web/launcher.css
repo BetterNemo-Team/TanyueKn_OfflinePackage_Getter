@@ -4,6 +4,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 html {
     -webkit-text-size-adjust: 100%;
 }
@@ -117,6 +121,182 @@ body {
 @media (max-width: 900px) {
     .panel--summary {
         order: 2;
+    }
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+/* ---------------- 账号信息 ---------------- */
+
+.account-card {
+    padding: 18px clamp(18px, 2.4vw, 22px);
+    border-radius: 26px;
+    --shape-corner: 26px;
+}
+
+.account-card .field-title {
+    margin-bottom: 12px;
+}
+
+.account-view {
+    display: flex;
+    gap: 14px;
+    min-width: 0;
+}
+
+.account-view--card {
+    align-items: center;
+    justify-content: space-between;
+}
+
+.account-view--popover {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.account-view__main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+}
+
+.account-view__info {
+    flex: 1;
+    min-width: 0;
+}
+
+.account-avatar {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: rgb(var(--mdui-color-primary-container));
+    color: rgb(var(--mdui-color-on-primary-container));
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.account-avatar img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.account-name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: rgb(var(--mdui-color-on-surface));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.account-id {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.account-id code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: rgb(var(--mdui-color-on-surface));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-view__actions {
+    flex: none;
+}
+
+.account-logout {
+    --shape-corner: 999px;
+}
+
+.account-view--popover .account-view__actions {
+    display: flex;
+}
+
+.account-view--popover .account-logout {
+    width: 100%;
+}
+
+/* 手机端：只保留右上角头像入口 */
+.avatar-btn {
+    display: none;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid rgb(var(--mdui-color-primary-container));
+    background: rgb(var(--mdui-color-surface-container-high));
+    color: rgb(var(--mdui-color-on-surface));
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.avatar-btn:focus-visible {
+    outline: 2px solid rgb(var(--mdui-color-primary));
+    outline-offset: 2px;
+}
+
+.avatar-btn .account-avatar {
+    width: 100%;
+    height: 100%;
+    font-size: 15px;
+}
+
+.account-popover {
+    display: none;
+    position: fixed;
+    z-index: 1200;
+    top: calc(68px + env(safe-area-inset-top, 0px));
+    right: max(14px, env(safe-area-inset-right, 0px));
+    width: min(300px, calc(100vw - 28px));
+    padding: 16px;
+    border-radius: 20px;
+    border: 1px solid rgba(var(--mdui-color-outline-variant), 0.7);
+    background: rgb(var(--mdui-color-surface-container-high));
+    color: rgb(var(--mdui-color-on-surface));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+@media (max-width: 720px) {
+    .account-card {
+        display: none !important;
+    }
+
+    .avatar-btn {
+        display: grid;
+    }
+
+    .account-popover {
+        display: block;
     }
 }
 
@@ -473,6 +653,73 @@ body {
     background: rgb(var(--mdui-color-surface-container-high));
     font-family: inherit;
     font-size: 11px;
+}
+
+/* ---------------- 更新提示弹窗 ---------------- */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.modal__card {
+    position: relative;
+    width: min(400px, 100%);
+    padding: 22px 22px 18px;
+    border-radius: 26px;
+    border: 1px solid rgba(var(--mdui-color-outline-variant), 0.6);
+    background: rgb(var(--mdui-color-surface-container-high));
+    color: rgb(var(--mdui-color-on-surface));
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.modal__title {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.modal__desc {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: rgb(var(--mdui-color-on-surface-variant));
+}
+
+.modal__versions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: 180px;
+    margin-bottom: 18px;
+    overflow: auto;
+}
+
+.modal__version {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgb(var(--mdui-color-secondary-container));
+    color: rgb(var(--mdui-color-on-secondary-container));
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.modal__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
 }
 
 /* ---------------- 状态 ---------------- */

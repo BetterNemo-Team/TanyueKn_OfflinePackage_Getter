@@ -365,6 +365,31 @@ window.LAUNCHER_CONFIG = {
         exclude: [],
     },
 
+    /**
+     * 账号信息
+     *
+     * 登录态来自离线包登录后写入 localStorage 的 token（proxy-client.js 的 kn-editor-token）。
+     * 启动器通过同源代理拉取 profile；未登录 / 无 token 时不显示账号卡片和头像。
+     */
+    account: {
+        enabled: true,
+        tokenKey: "kn-editor-token",
+        profileUrl: "/__proxy/api.codemao.cn/tiger/v3/web/accounts/profile",
+        logoutUrl: "/__proxy/api.codemao.cn/tiger/v3/web/accounts/logout",
+        trainerIdLabel: "训练师ID",
+    },
+
+    /**
+     * 版本更新提示
+     *
+     * 打开启动器时与上次记录的版本列表对比，若前面新增了更新的版本就弹窗提示。
+     * 首次打开只记录基线，不弹窗。
+     */
+    versionNotice: {
+        enabled: true,
+        storageKey: "kn-launcher-seen-versions",
+    },
+
     /** 交互行为 */
     behavior: {
         /** 直接打开时使用新标签页 */

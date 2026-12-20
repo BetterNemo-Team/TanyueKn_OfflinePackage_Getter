@@ -28,6 +28,17 @@
             latestLabel: "latest",
             exclude: [],
         },
+        account: {
+            enabled: true,
+            tokenKey: "kn-editor-token",
+            profileUrl: "/__proxy/api.codemao.cn/tiger/v3/web/accounts/profile",
+            logoutUrl: "/__proxy/api.codemao.cn/tiger/v3/web/accounts/logout",
+            trainerIdLabel: "训练师ID",
+        },
+        versionNotice: {
+            enabled: true,
+            storageKey: "kn-launcher-seen-versions",
+        },
         behavior: {
             openInNewTab: true,
             rememberSelection: true,
@@ -119,6 +130,238 @@
         debugKey: null,
     };
 
+    /* ------------------------------ 账号信息 ------------------------------ */
+
+    const accountState = { profile: null, seq: 0 };
+
+    function readAccountToken() {
+        if (!cfg.account || !cfg.account.enabled) return "";
+        try {
+            return localStorage.getItem(cfg.account.tokenKey || "kn-editor-token") || "";
+        } catch (err) {
+            return "";
+        }
+    }
+
+    function normalizeProfile(payload) {
+        if (!payload || typeof payload !== "object") return null;
+        const candidates = [
+            payload,
+            payload.data,
+            payload.data && payload.data.data,
+            payload.user_info,
+            payload.data && payload.data.user_info,
+            payload.user,
+            payload.data && payload.data.user,
+        ];
+        for (let i = 0; i < candidates.length; i++) {
+            const raw = candidates[i];
+            if (!raw || typeof raw !== "object") continue;
+            const id =
+                raw.id !== undefined && raw.id !== null
+                    ? raw.id
+                    : raw.user_id !== undefined && raw.user_id !== null
+                      ? raw.user_id
+                      : raw.trainer_id !== undefined && raw.trainer_id !== null
+                        ? raw.trainer_id
+                        : "";
+            const nickname = raw.nickname || raw.username || raw.name || "";
+            const avatar = raw.avatar_url || raw.avatarUrl || raw.avatar || "";
+            if (id !== "" || nickname || avatar) {
+                return {
+                    id: String(id),
+                    nickname: String(nickname || "未命名用户"),
+                    avatarUrl: String(avatar || ""),
+                };
+            }
+        }
+        return null;
+    }
+
+    function createAvatar(profile) {
+        const box = document.createElement("span");
+        box.className = "account-avatar";
+        const fallback = document.createElement("span");
+        const name = (profile && profile.nickname) || "K";
+        fallback.textContent = name.trim().slice(0, 1).toUpperCase() || "K";
+        box.appendChild(fallback);
+        if (profile && profile.avatarUrl) {
+            const img = document.createElement("img");
+            img.alt = "";
+            img.loading = "lazy";
+            img.referrerPolicy = "no-referrer";
+            img.src = profile.avatarUrl;
+            img.addEventListener("error", function () {
+                img.remove();
+            });
+            box.appendChild(img);
+        }
+        return box;
+    }
+
+    function createAccountView(profile, variant) {
+        const root = document.createElement("div");
+        root.className = "account-view account-view--" + variant;
+
+        const main = document.createElement("div");
+        main.className = "account-view__main";
+        main.appendChild(createAvatar(profile));
+
+        const info = document.createElement("div");
+        info.className = "account-view__info";
+        const nameEl = document.createElement("div");
+        nameEl.className = "account-name";
+        nameEl.textContent = profile.nickname;
+        const idRow = document.createElement("div");
+        idRow.className = "account-id";
+        const idLabel = document.createElement("span");
+        idLabel.textContent = (cfg.account.trainerIdLabel || "训练师ID") + " ";
+        const idCode = document.createElement("code");
+        idCode.textContent = profile.id || "—";
+        idRow.appendChild(idLabel);
+        idRow.appendChild(idCode);
+        info.appendChild(nameEl);
+        info.appendChild(idRow);
+        main.appendChild(info);
+        root.appendChild(main);
+
+        const actions = document.createElement("div");
+        actions.className = "account-view__actions";
+        const logout = document.createElement("mdui-button");
+        logout.className = "account-logout";
+        logout.setAttribute("variant", "tonal");
+        logout.textContent = "退出登录";
+        logout.addEventListener("click", logoutAccount);
+        actions.appendChild(logout);
+        root.appendChild(actions);
+        return root;
+    }
+
+    function applyAccount(profile) {
+        accountState.profile = profile || null;
+        const card = $("accountCard");
+        const btn = $("avatarBtn");
+        const pop = $("accountPopover");
+        const cardBody = $("accountCardBody");
+        const popBody = $("accountPopoverBody");
+        if (!card || !btn || !cardBody || !popBody) return;
+
+        if (!profile) {
+            card.hidden = true;
+            btn.hidden = true;
+            btn.textContent = "";
+            btn.setAttribute("aria-expanded", "false");
+            cardBody.textContent = "";
+            popBody.textContent = "";
+            if (pop) pop.hidden = true;
+            return;
+        }
+
+        cardBody.textContent = "";
+        cardBody.appendChild(createAccountView(profile, "card"));
+        popBody.textContent = "";
+        popBody.appendChild(createAccountView(profile, "popover"));
+        btn.textContent = "";
+        btn.appendChild(createAvatar(profile));
+        btn.setAttribute("aria-label", profile.nickname + "，账号信息");
+        btn.hidden = false;
+        card.hidden = false;
+    }
+
+    function logoutAccount() {
+        const buttons = document.querySelectorAll(".account-logout");
+        Array.prototype.forEach.call(buttons, function (btn) {
+            btn.disabled = true;
+        });
+        const token = readAccountToken();
+        const done = function () {
+            try {
+                localStorage.removeItem(cfg.account.tokenKey || "kn-editor-token");
+            } catch (err) {
+                /* ignore */
+            }
+            accountState.seq++;
+            applyAccount(null);
+            toast("已退出登录");
+        };
+        if (!token) {
+            done();
+            return;
+        }
+        fetch(cfg.account.logoutUrl, {
+            method: "POST",
+            headers: { Authorization: token, Accept: "application/json" },
+            credentials: "same-origin",
+        }).then(done, done);
+    }
+
+    function refreshAccount() {
+        if (!cfg.account || !cfg.account.enabled) {
+            applyAccount(null);
+            return;
+        }
+        const token = readAccountToken();
+        if (!token) {
+            applyAccount(null);
+            return;
+        }
+        const seq = ++accountState.seq;
+        fetch(cfg.account.profileUrl, {
+            headers: { Authorization: token, Accept: "application/json" },
+            cache: "no-store",
+            credentials: "same-origin",
+        })
+            .then(function (res) {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .then(function (body) {
+                if (seq !== accountState.seq) return;
+                applyAccount(normalizeProfile(body));
+            })
+            .catch(function (err) {
+                if (seq !== accountState.seq) return;
+                console.warn("[kn-launcher] 获取账号信息失败:", err);
+                applyAccount(null);
+            });
+    }
+
+    function setupAccount() {
+        const btn = $("avatarBtn");
+        const pop = $("accountPopover");
+        if (btn && pop) {
+            btn.addEventListener("click", function (event) {
+                event.stopPropagation();
+                const willOpen = pop.hidden;
+                pop.hidden = !willOpen;
+                btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+            });
+            document.addEventListener("click", function (event) {
+                if (pop.hidden) return;
+                if (pop.contains(event.target) || btn.contains(event.target)) return;
+                pop.hidden = true;
+                btn.setAttribute("aria-expanded", "false");
+            });
+            document.addEventListener("keydown", function (event) {
+                if (event.key !== "Escape" || pop.hidden) return;
+                pop.hidden = true;
+                btn.setAttribute("aria-expanded", "false");
+                btn.focus();
+            });
+            window.addEventListener("resize", function () {
+                if (window.innerWidth > 720 && !pop.hidden) {
+                    pop.hidden = true;
+                    btn.setAttribute("aria-expanded", "false");
+                }
+            });
+        }
+        const tokenKey = (cfg.account && cfg.account.tokenKey) || "kn-editor-token";
+        window.addEventListener("storage", function (event) {
+            if (event.key === tokenKey) refreshAccount();
+        });
+        refreshAccount();
+    }
+
     /* ------------------------------ 主题 ------------------------------ */
 
     function readTheme() {
@@ -200,6 +443,97 @@
         const list = numeric.slice();
         if (cfg.versions.showLatest && data[latest] && !exclude[latest]) list.push(latest);
         return list;
+    }
+
+    /* ------------------------------ 版本更新提示 ------------------------------ */
+
+    function loadSeenVersions() {
+        if (!cfg.versionNotice || !cfg.versionNotice.enabled) return null;
+        try {
+            const raw = localStorage.getItem(cfg.versionNotice.storageKey || "kn-launcher-seen-versions");
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return null;
+            return parsed.filter(function (v) {
+                return typeof v === "string" && v;
+            });
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function saveSeenVersions(list) {
+        if (!cfg.versionNotice || !cfg.versionNotice.enabled) return;
+        try {
+            localStorage.setItem(cfg.versionNotice.storageKey || "kn-launcher-seen-versions", JSON.stringify(list));
+        } catch (err) {
+            /* ignore */
+        }
+    }
+
+    function numericVersionList(data) {
+        const latest = cfg.versions.latestKey;
+        return Object.keys(data || {})
+            .filter(function (v) {
+                return v !== latest && /^\d/.test(v);
+            })
+            .sort(compareVersionsDesc);
+    }
+
+    function closeVersionNotice() {
+        const modal = $("updateNotice");
+        if (modal) modal.hidden = true;
+    }
+
+    function showVersionNotice(versions) {
+        const modal = $("updateNotice");
+        const list = $("updateNoticeVersions");
+        const text = $("updateNoticeText");
+        if (!modal || !list) return;
+        list.textContent = "";
+        versions.forEach(function (v) {
+            const chip = document.createElement("span");
+            chip.className = "modal__version";
+            chip.textContent = v;
+            list.appendChild(chip);
+        });
+        if (text) text.textContent = "版本数据前面新增了 " + versions.length + " 个版本：";
+        modal.hidden = false;
+        const closeBtn = $("updateNoticeClose");
+        if (closeBtn && typeof closeBtn.focus === "function") closeBtn.focus();
+    }
+
+    function checkVersionNotice() {
+        if (!cfg.versionNotice || !cfg.versionNotice.enabled) return;
+        const list = numericVersionList(state.data);
+        if (!list.length) return;
+        const seen = loadSeenVersions();
+        if (!seen || !seen.length) {
+            saveSeenVersions(list);
+            return;
+        }
+        const seenSet = {};
+        seen.forEach(function (v) {
+            seenSet[v] = true;
+        });
+        const prevNewest = seen.slice().sort(compareVersionsDesc)[0];
+        const fresh = list.filter(function (v) {
+            return !seenSet[v] && (!prevNewest || compareVersionsDesc(v, prevNewest) < 0);
+        });
+        saveSeenVersions(list);
+        if (fresh.length) showVersionNotice(fresh);
+    }
+
+    function setupVersionNotice() {
+        const modal = $("updateNotice");
+        if (!modal) return;
+        const closeBtn = $("updateNoticeClose");
+        if (closeBtn) closeBtn.addEventListener("click", closeVersionNotice);
+        const backdrop = modal.querySelector("[data-modal-close]");
+        if (backdrop) backdrop.addEventListener("click", closeVersionNotice);
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !modal.hidden) closeVersionNotice();
+        });
     }
 
     function versionLabel(version) {
@@ -824,6 +1158,7 @@
                 renderVersionSelect();
                 renderEnvironment();
                 update();
+                checkVersionNotice();
             })
             .catch(function (err) {
                 console.error(err);
@@ -836,6 +1171,8 @@
         applySiteText();
         buildHashRows();
         setupActions();
+        setupVersionNotice();
+        setupAccount();
         boot(false);
     }
 

@@ -153,6 +153,8 @@ curl -s http://127.0.0.1:8788/__proxy/__health     # 自检：应返回允许的
 - 深浅色：`mdui-theme-auto|light|dark` 类挂在 `<html>` 上，`index.html` 头部的内联脚本在首屏前按 localStorage 应用，避免闪烁；切换按钮循环 auto → light → dark。
 - 版本列表按数字版本降序，`latest` 别名排在最后，默认选中最新数字版本。
 - 支持 `?ver=&env=&<debugParam>=1` 预填表单；选择会写入 localStorage（键见 config）。
+- **账号信息**（`launcher.config.js` 的 `account`）：读取 `localStorage["kn-editor-token"]`（离线包登录后由 `proxy-client.js` 写入），经同源代理 `GET /__proxy/api.codemao.cn/tiger/v3/web/accounts/profile` 拉 profile，取 `id`（训练师ID）/`nickname`/`avatar_url`。桌面端在右侧 `.side` 里、启动链接卡片上方渲染 `.account-card`；手机端（≤720px）隐藏卡片，只在顶栏显示右上角 `#avatarBtn`，点击弹出 `#accountPopover` 显示信息和退出登录。未登录 / 拉取失败时两处都不显示。退出登录 `POST /__proxy/api.codemao.cn/tiger/v3/web/accounts/logout` 后删除 token 并清空 UI；`storage` 事件同步其他标签页登录态。本地 `python -m http.server` 预览没有 `/__proxy`，看不到登录卡片，需 `wrangler pages dev`。
+- **版本更新提示**（`launcher.config.js` 的 `versionNotice`）：`boot` 加载完版本数据后 `checkVersionNotice()` 与 `localStorage["kn-launcher-seen-versions"]` 里上次打开的版本列表对比；只有比上次最新版本更新（排序在前）的新增版本才弹 `#updateNotice` 弹窗，首次打开只写基线不弹。想重测可删掉这个 localStorage 键再在旧基线状态下打开。
 
 ## 修改约定与坑
 
